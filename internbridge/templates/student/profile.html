@@ -2,6 +2,10 @@
 {% block title %}My profile{% endblock %}
 {% block content %}
 <section class="narrow"><h1>My profile</h1>
+<section class="completion" aria-label="Profile completeness">
+  <p>Profile completeness: <strong>{{ p.profile_completeness }}%</strong></p>
+  <progress value="{{ p.profile_completeness }}" max="100">{{ p.profile_completeness }}%</progress>
+</section>
 <form method="post" enctype="multipart/form-data" novalidate>{{ csrf() }}
   {{ field('Full name', 'full_name', p.full_name, required=True, maxlength=120) }}
   {{ field('Phone', 'phone', p.phone, 'tel', maxlength=20) }}

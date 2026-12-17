@@ -2,7 +2,7 @@ import io
 from datetime import date, timedelta
 
 from internbridge.extensions import db
-from internbridge.models import Application, Internship, Message, Notification
+from internbridge.models import Application, Bookmark, Internship, Message, Notification
 from .conftest import PDF, complete_student, login, make_client, post_listing, register
 
 
@@ -16,6 +16,45 @@ def test_public_browse_and_filters(world, client):
     assert b"Remote UI Intern" in client.get("/internships?min_weeks=15").data
     assert b"Data Analyst Intern" in client.get("/internships?q=analyst&location=chen").data
     assert b"No internships match" in client.get("/internships?q=zzzz").data
+
+
+def test_student_bookmarks_and_listing_skill_match(app, world):
+    student = world["student"]
+    listings = student.get("/internships")
+    assert b"50% skills match" in listings.data
+    detail = student.get("/internships/1")
+    assert b"50% skills match" in detail.data and b"Save internship" in detail.data
+    assert b"100%" in student.get("/student/dashboard").data
+
+    saved = student.post("/student/bookmarks/1")
+    assert saved.status_code == 302
+    assert b"Remove bookmark" in student.get("/internships/1").data
+    assert b"Data Analyst Intern" in student.get("/student/bookmarks").data
+    with app.app_context():
+        assert Bookmark.query.count() == 1
+
+    removed = student.post("/student/bookmarks/1")
+    assert removed.status_code == 302
+    assert b"Save internship" in student.get("/internships/1").data
+    with app.app_context():
+        assert Bookmark.query.count() == 0
+
+    assert student.post("/student/bookmarks/999").status_code == 404
+    assert world["company"].get("/student/bookmarks").status_code == 403
+    assert make_client(app).get("/student/bookmarks").status_code == 302
+
+
+def test_bookmarks_require_csrf(app, world):
+    app.config["WTF_CSRF_ENABLED"] = True
+    assert world["student"].post("/student/bookmarks/1").status_code == 400
+
+
+def test_skill_match_phrase_boundaries_and_empty_skills():
+    from internbridge.utils import skill_match_percentage
+
+    assert skill_match_percentage(["SQL", "Power BI", "C++"], "SQL, Excel, C++ or Power BI.") == 100
+    assert skill_match_percentage(["Java"], "JavaScript") == 0
+    assert skill_match_percentage([], "SQL") is None
 
 
 def test_apply_and_track(app, world):

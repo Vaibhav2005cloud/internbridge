@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import listing, select %}
+{% extends "base.html" %}{% from "_macros.html" import listing, select with context %}
 {% block title %}Find your internship{% endblock %}
 {% block content %}
 <section class="hero">
@@ -15,7 +15,9 @@
 </section>
 <section>
   <div class="row-between"><h2>Latest openings</h2><a href="{{ url_for('main.internships') }}">See all internships</a></div>
-  {% if latest %}<div class="grid">{% for i in latest %}{{ listing(i) }}{% endfor %}</div>
+  {% if latest %}<div class="grid">{% for i in latest %}
+    {{ listing(i, skill_matches.get(i.id), i.id in bookmark_ids) }}
+  {% endfor %}</div>
   {% else %}<p class="empty">No internships are open right now. Employers can <a href="{{ url_for('auth.register', role='industry') }}">post the first one</a>.</p>{% endif %}
 </section>
 <section class="split">

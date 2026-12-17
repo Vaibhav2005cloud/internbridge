@@ -97,6 +97,8 @@ class StudentProfile(db.Model):
     user = db.relationship("User", back_populates="student")
     applications = db.relationship("Application", back_populates="student",
                                    cascade="all, delete-orphan")
+    bookmarks = db.relationship("Bookmark", back_populates="student",
+                                cascade="all, delete-orphan")
 
     @property
     def skill_list(self):
@@ -105,6 +107,11 @@ class StudentProfile(db.Model):
     @property
     def is_complete(self) -> bool:
         return all([self.full_name, self.college, self.degree, self.location, self.resume_file])
+
+    @property
+    def profile_completeness(self) -> int:
+        fields = (self.full_name, self.college, self.degree, self.location, self.resume_file)
+        return round(sum(bool(value) for value in fields) / len(fields) * 100)
 
 
 class IndustryProfile(db.Model):
@@ -145,10 +152,26 @@ class Internship(db.Model):
     company = db.relationship("IndustryProfile", back_populates="internships")
     applications = db.relationship("Application", back_populates="internship",
                                    cascade="all, delete-orphan")
+    bookmarks = db.relationship("Bookmark", back_populates="internship",
+                                cascade="all, delete-orphan")
 
     @property
     def accepting(self) -> bool:
         return self.status == "open" and self.deadline >= date.today()
+
+
+class Bookmark(db.Model):
+    __tablename__ = "bookmarks"
+    __table_args__ = (
+        db.UniqueConstraint("student_id", "internship_id", name="uq_bookmark_student_internship"),
+    )
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student_profiles.id"), nullable=False)
+    internship_id = db.Column(db.Integer, db.ForeignKey("internships.id"), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+    student = db.relationship("StudentProfile", back_populates="bookmarks")
+    internship = db.relationship("Internship", back_populates="bookmarks")
 
 
 class Application(db.Model):

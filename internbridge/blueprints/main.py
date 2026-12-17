@@ -6,10 +6,10 @@ from flask_login import current_user, login_required, logout_user
 from sqlalchemy import or_
 
 from ..extensions import db, limiter
-from ..models import (Application, IndustryProfile, Internship, Message, Notification, Report, Role,
-                      User)
+from ..models import (Application, Bookmark, IndustryProfile, Internship, Message, Notification, Report,
+                      Role, User)
 from ..services import audit, notify
-from ..utils import MODES, REPORT_REASONS, SECTORS, clean, delete_resume, to_int
+from ..utils import MODES, REPORT_REASONS, SECTORS, clean, delete_resume, skill_match_percentage, to_int
 
 bp = Blueprint("main", __name__)
 
@@ -20,13 +20,29 @@ def _visible_listings():
                     User.is_active_account.is_(True)))
 
 
+def _student_listing_context(listings):
+    if not current_user.is_authenticated or current_user.role != Role.STUDENT:
+        return set(), {}
+    profile = current_user.student
+    bookmarked = {
+        row.internship_id for row in Bookmark.query.filter_by(student_id=profile.id).all()
+    }
+    matches = {
+        listing.id: skill_match_percentage(profile.skill_list, listing.requirements)
+        for listing in listings
+    }
+    return bookmarked, matches
+
+
 @bp.route("/")
 def index():
     latest = _visible_listings().order_by(Internship.created_at.desc()).limit(6).all()
+    bookmark_ids, skill_matches = _student_listing_context(latest)
     stats = {"internships": _visible_listings().count(),
              "companies": IndustryProfile.query.count(),
              "students": User.query.filter_by(role=Role.STUDENT).count()}
-    return render_template("index.html", latest=latest, stats=stats, sectors=SECTORS)
+    return render_template("index.html", latest=latest, stats=stats, sectors=SECTORS,
+                           bookmark_ids=bookmark_ids, skill_matches=skill_matches)
 
 
 @bp.route("/internships")
@@ -61,8 +77,9 @@ def internships():
     page = to_int(args.get("page"), 1) or 1
     pagination = query.order_by(order).paginate(page=page, per_page=9, error_out=False)
     keep = {k: v for k, v in args.items() if k != "page" and v}
+    bookmark_ids, skill_matches = _student_listing_context(pagination.items)
     return render_template("internships.html", pagination=pagination, sectors=SECTORS, modes=MODES,
-                           keep=keep, args=args)
+                           keep=keep, args=args, bookmark_ids=bookmark_ids, skill_matches=skill_matches)
 
 
 @bp.route("/internships/<int:internship_id>")
@@ -74,11 +91,18 @@ def internship_detail(internship_id):
     if item.status == "removed" and not admin:
         abort(404)
     existing = None
+    bookmarked = False
+    match_percentage = None
     if current_user.is_authenticated and current_user.role == Role.STUDENT:
         existing = Application.query.filter_by(internship_id=item.id,
                                                student_id=current_user.student.id).first()
+        bookmarked = Bookmark.query.filter_by(
+            internship_id=item.id, student_id=current_user.student.id
+        ).first() is not None
+        match_percentage = skill_match_percentage(current_user.student.skill_list, item.requirements)
     return render_template("internship_detail.html", item=item, existing=existing, owner=owner,
-                           reasons=REPORT_REASONS)
+                           reasons=REPORT_REASONS, bookmarked=bookmarked,
+                           match_percentage=match_percentage)
 
 
 @bp.route("/privacy")

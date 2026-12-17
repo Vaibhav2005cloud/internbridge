@@ -35,6 +35,19 @@ def password_errors(password: str) -> list:
     return errors
 
 
+def skill_match_percentage(skills, requirements: str):
+    """Return the share of profile skills mentioned as whole phrases in requirements."""
+    normalized = {re.sub(r"\s+", " ", skill.strip()).casefold() for skill in skills if skill.strip()}
+    if not normalized:
+        return None
+    requirement_text = re.sub(r"\s+", " ", requirements or "").casefold()
+    matched = sum(
+        bool(re.search(r"(?<![a-z0-9])" + re.escape(skill) + r"(?![a-z0-9])", requirement_text))
+        for skill in normalized
+    )
+    return round(matched / len(normalized) * 100)
+
+
 def to_int(value, lo=None, hi=None):
     try:
         number = int(str(value).strip())

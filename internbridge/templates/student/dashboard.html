@@ -2,6 +2,11 @@
 {% block title %}My applications{% endblock %}
 {% block content %}
 <h1>My applications</h1>
+<section class="completion" aria-label="Profile completeness">
+  <p>Profile completeness: <strong>{{ profile.profile_completeness }}%</strong></p>
+  <progress value="{{ profile.profile_completeness }}" max="100">{{ profile.profile_completeness }}%</progress>
+</section>
+<p><a href="{{ url_for('student.bookmarks') }}">View saved internships</a></p>
 {% if not profile.is_complete %}<div class="flash info">Your profile is incomplete. Employers need your details and resume before you can apply. <a href="{{ url_for('student.profile') }}">Complete profile</a></div>{% endif %}
 <ul class="summary">
   <li><strong>{{ apps|length }}</strong> total</li>

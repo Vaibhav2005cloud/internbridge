@@ -11,7 +11,7 @@ review applicants, schedule interviews and message candidates. Administrators mo
 | Area | What it does |
 |------|--------------|
 | Accounts | Separate student and employer registration, e-mail verification, signed password-reset links, salted password hashing, sign-in lockout after 5 failed attempts, 8-hour sessions |
-| Students | Profile with resume upload (PDF/DOC/DOCX, signature-checked), search, filters (keyword, location, industry, work mode, duration, paid/unpaid), one-click apply, application dashboard, withdraw and re-apply |
+| Students | Profile with completeness indicator and resume upload (PDF/DOC/DOCX, signature-checked), skill-match percentages, saved internships, search, filters (keyword, location, industry, work mode, duration, paid/unpaid), one-click apply, application dashboard, withdraw and re-apply |
 | Employers | Company profile, post/edit/close internships with requirements and deadlines, applicant list with status filter, resume download, status updates, interview scheduling |
 | Notifications | In-app notifications plus e-mail for new applications, status changes, interview invitations and messages (SMTP, or a local outbox log when SMTP is not configured) |
 | Messaging | Private thread per application between the student and the employer |
@@ -74,9 +74,9 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite covers authentication, e-mail verification and password reset, authorisation boundaries, search
-filters, database migrations, the full application lifecycle, messaging, moderation, validation, XSS escaping,
-CSRF, data export and account deletion.
+The suite covers authentication, e-mail verification and password reset, rate limits, student bookmarks and
+skill matching, authorisation boundaries, search filters, database migrations, the full application lifecycle,
+messaging, moderation, validation, XSS escaping, CSRF, data export and account deletion.
 
 ## Deployment
 

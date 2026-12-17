@@ -4,7 +4,7 @@ from flask import Blueprint, abort, current_app, flash, redirect, render_templat
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import Application, Internship, Status, utcnow
+from ..models import Application, Bookmark, Internship, Status, utcnow
 from ..services import audit, notify
 from ..utils import clean, delete_resume, role_required, save_resume, to_int
 
@@ -19,6 +19,35 @@ def dashboard():
             .order_by(Application.updated_at.desc()).all())
     return render_template("student/dashboard.html", profile=profile, apps=apps,
                            counts=Counter(a.status for a in apps))
+
+
+@bp.route("/bookmarks")
+@role_required("student")
+def bookmarks():
+    items = (Internship.query.join(Bookmark).filter(Bookmark.student_id == current_user.student.id)
+             .order_by(Bookmark.created_at.desc()).all())
+    return render_template("student/bookmarks.html", items=items, profile=current_user.student)
+
+
+@bp.route("/bookmarks/<int:internship_id>", methods=["POST"])
+@role_required("student")
+def toggle_bookmark(internship_id):
+    profile = current_user.student
+    saved = Bookmark.query.filter_by(student_id=profile.id, internship_id=internship_id).first()
+    if saved:
+        db.session.delete(saved)
+        db.session.commit()
+        flash("Internship removed from your bookmarks.", "info")
+        return redirect(url_for("main.internship_detail", internship_id=internship_id))
+
+    internship = db.session.get(Internship, internship_id)
+    if (not internship or not internship.accepting
+            or not internship.company.user.is_active_account):
+        abort(404)
+    db.session.add(Bookmark(student_id=profile.id, internship_id=internship.id))
+    db.session.commit()
+    flash("Internship saved to your bookmarks.", "success")
+    return redirect(url_for("main.internship_detail", internship_id=internship.id))
 
 
 @bp.route("/profile", methods=["GET", "POST"])

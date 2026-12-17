@@ -17,6 +17,7 @@
       <a href="{{ url_for('main.internships') }}">Internships</a>
       {% if current_user.is_authenticated %}
         {% if current_user.role == 'student' %}<a href="{{ url_for('student.dashboard') }}">My applications</a>
+        <a href="{{ url_for('student.bookmarks') }}">Saved internships</a>
         {% elif current_user.role == 'industry' %}<a href="{{ url_for('industry.dashboard') }}">My postings</a>
         {% elif current_user.role == 'admin' %}<a href="{{ url_for('admin.dashboard') }}">Admin</a>{% endif %}
         {% if current_user.role != 'admin' %}<a href="{{ url_for('main.inbox') }}">Messages</a>{% endif %}

@@ -11,6 +11,8 @@ interview and communicate.
 |---|---|
 | Registration and authentication for students and industries | `blueprints/auth.py`; role chosen at sign-up; verified e-mail; signed password reset; hashed passwords; lockout; session cookie hardening |
 | Student profile and resume upload | `blueprints/student.py` `profile`; `utils.save_resume` validates extension, size (2 MB) and file signature |
+| Student saved internships and profile completeness | `student.bookmarks`, `student.toggle_bookmark`; profile completion is shown as a percentage of the required profile fields |
+| Skill matching | `utils.skill_match_percentage`; reports the share of a student's listed skills mentioned as whole phrases in an internship's requirements |
 | Search and browse internships | `blueprints/main.py` `internships`; paginated |
 | Filters: location, industry, duration, other criteria | keyword, location, industry sector, work mode, min/max weeks, paid/unpaid, sort order |
 | Apply directly | `student.apply`; requires complete profile, open listing and future deadline; one application per student per listing |
@@ -62,7 +64,7 @@ A student may withdraw at any time before a final decision and may re-apply whil
 Automated tests (`python -m pytest`) cover the registration and login flows, e-mail verification and password
 reset, lockout, role boundaries,
 cross-company access attempts, search filters, schema migrations, deadline enforcement, the apply, review,
-interview and notify lifecycle, messaging rate limits, report moderation, user deactivation, data export, account deletion
+interview and notify lifecycle, messaging rate limits, bookmarks, skill matching, report moderation, user deactivation, data export, account deletion
 (including file removal), XSS escaping and CSRF.
 
 ## 6. Known limitations and future work

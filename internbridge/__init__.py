@@ -42,6 +42,11 @@ def create_app(config_object=Config) -> Flask:
     def format_dt(value, fmt="%d %b %Y, %H:%M"):
         return value.strftime(fmt) if value else ""
 
+    @app.context_processor
+    def inject_template_helpers():
+        from .utils import skill_match_percentage
+        return {"skill_match_percentage": skill_match_percentage}
+
     @app.after_request
     def security_headers(response):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")

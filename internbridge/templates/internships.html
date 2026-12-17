@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import listing, select, pager %}
+{% extends "base.html" %}{% from "_macros.html" import listing, select, pager with context %}
 {% block title %}Internships{% endblock %}
 {% block content %}
 <h1>Internships</h1>
@@ -19,7 +19,9 @@
 </form>
 <section>
   <p class="muted">{{ pagination.total }} internship{{ '' if pagination.total == 1 else 's' }} found</p>
-  {% if pagination.items %}<div class="grid two-col">{% for i in pagination.items %}{{ listing(i) }}{% endfor %}</div>
+  {% if pagination.items %}<div class="grid two-col">{% for i in pagination.items %}
+    {{ listing(i, skill_matches.get(i.id), i.id in bookmark_ids) }}
+  {% endfor %}</div>
   {% else %}<p class="empty">No internships match these filters. Try removing a filter or searching a broader location.</p>{% endif %}
   {{ pager(pagination, keep) }}
 </section></div>

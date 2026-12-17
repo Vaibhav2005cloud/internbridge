@@ -22,6 +22,14 @@
   {% if not current_user.is_authenticated %}
     <p><a href="{{ url_for('auth.login', next=request.path) }}">Sign in</a> or <a href="{{ url_for('auth.register', role='student') }}">create a student account</a> to apply.</p>
   {% elif current_user.role == 'student' %}
+    {% if match_percentage is not none %}<p class="match">{{ match_percentage }}% skills match</p>
+    {% else %}<p class="muted">Add skills to your profile to see a match.</p>{% endif %}
+    <form method="post" action="{{ url_for('student.toggle_bookmark', internship_id=item.id) }}">
+      {{ csrf() }}
+      <button class="btn secondary small" type="submit">
+        {{ 'Remove bookmark' if bookmarked else 'Save internship' }}
+      </button>
+    </form>
     {% if existing and existing.status != 'withdrawn' %}
       <p>You applied on {{ existing.created_at.strftime('%d %b %Y') }}. Status: {{ badge(existing) }}</p>
       <a class="btn secondary" href="{{ url_for('student.application_detail', app_id=existing.id) }}">View application</a>

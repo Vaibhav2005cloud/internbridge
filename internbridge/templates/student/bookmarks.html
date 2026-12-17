@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import listing with context %}
+{% block title %}Saved internships{% endblock %}
+{% block content %}
+<h1>Saved internships</h1>
+{% if items %}
+  <div class="grid two-col">
+    {% for item in items %}
+      {{ listing(item, skill_match_percentage(profile.skill_list, item.requirements), true) }}
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="empty">You have not saved any internships yet. <a href="{{ url_for('main.internships') }}">Browse internships</a>.</p>
+{% endif %}
+{% endblock %}

@@ -37,7 +37,7 @@
 <span class="badge s-{{ application.status }}">{{ application.status_label }}</span>
 {% endmacro %}
 
-{% macro listing(i) %}
+{% macro listing(i, match_percentage=None, bookmarked=False) %}
 <article class="listing">
   <h3><a href="{{ url_for('main.internship_detail', internship_id=i.id) }}">{{ i.title }}</a></h3>
   <p class="company">{{ i.company.company_name }} &middot; {{ i.company.sector }}</p>
@@ -47,6 +47,16 @@
     <li>{% if i.stipend %}&#8377;{{ '{:,}'.format(i.stipend) }}/month{% else %}Unpaid{% endif %}</li>
   </ul>
   <p class="deadline">Apply by {{ i.deadline.strftime('%d %b %Y') }}</p>
+  {% if current_user.is_authenticated and current_user.role == 'student' %}
+    {% if match_percentage is not none %}<p class="match">{{ match_percentage }}% skills match</p>
+    {% else %}<p class="muted">Add skills to your profile to see a match.</p>{% endif %}
+    <form method="post" action="{{ url_for('student.toggle_bookmark', internship_id=i.id) }}">
+      {{ csrf() }}
+      <button class="btn secondary small" type="submit">
+        {{ 'Remove bookmark' if bookmarked else 'Save internship' }}
+      </button>
+    </form>
+  {% endif %}
 </article>
 {% endmacro %}
 
