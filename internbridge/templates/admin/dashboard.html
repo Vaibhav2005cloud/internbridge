@@ -7,7 +7,8 @@
 <li><strong>{{ stats.internships }}</strong> open internships</li><li><strong>{{ stats.applications }}</strong> applications</li>
 <li><strong>{{ stats.open_reports }}</strong> open reports</li></ul>
 <nav class="subnav"><a href="{{ url_for('admin.users') }}">Users</a><a href="{{ url_for('admin.internships') }}">Internships</a>
-<a href="{{ url_for('admin.reports') }}">Reports</a><a href="{{ url_for('admin.activity') }}">Activity log</a></nav>
+<a href="{{ url_for('admin.reports') }}">Reports</a><a href="{{ url_for('admin.activity') }}">Activity log</a>
+<a href="{{ url_for('admin.analytics') }}">Analytics</a></nav>
 <h2>Recent activity</h2>
 <div class="table-wrap"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th></tr></thead><tbody>
 {% for r in recent %}<tr><td>{{ r.created_at|dt }}</td><td>{{ r.user.email if r.user else 'System' }}</td><td>{{ r.action }}</td><td>{{ r.detail }}</td></tr>

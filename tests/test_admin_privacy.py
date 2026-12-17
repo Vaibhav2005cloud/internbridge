@@ -6,8 +6,22 @@ from .conftest import login, make_client
 def test_admin_dashboard_and_lists(world):
     a = world["admin"]
     for path in ("/admin/", "/admin/users", "/admin/users?q=acme&role=industry", "/admin/internships",
-                 "/admin/reports", "/admin/activity", "/admin/activity?action=register"):
+                 "/admin/reports", "/admin/activity", "/admin/activity?action=register",
+                 "/admin/analytics"):
         assert a.get(path).status_code == 200, path
+
+
+def test_admin_analytics_counts_weekly_applications_and_industries(app, world):
+    world["student"].post("/student/apply/1")
+    response = world["admin"].get("/admin/analytics")
+    assert response.status_code == 200
+    assert b"Applications per week" in response.data
+    assert b"Top industries by applications" in response.data
+    assert b"Week of" in response.data and b"1</strong>" in response.data
+    assert b"Manufacturing" in response.data
+    assert b"<progress" in response.data
+    assert world["student"].get("/admin/analytics").status_code == 403
+    assert make_client(app).get("/admin/analytics").status_code == 302
 
 
 def test_report_and_resolution(app, world):

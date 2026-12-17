@@ -1,8 +1,11 @@
+from datetime import datetime, time, timedelta
+
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+from sqlalchemy import func
 
 from ..extensions import db
-from ..models import Application, AuditLog, Internship, Report, Role, User
+from ..models import Application, AuditLog, IndustryProfile, Internship, Report, Role, User, utcnow
 from ..services import audit, notify
 from ..utils import clean, role_required, to_int
 
@@ -21,6 +24,37 @@ def dashboard():
     }
     recent = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(8).all()
     return render_template("admin/dashboard.html", stats=stats, recent=recent)
+
+
+@bp.route("/analytics")
+@role_required("admin")
+def analytics():
+    current_week = utcnow().date()
+    current_week -= timedelta(days=current_week.weekday())
+    week_starts = [current_week - timedelta(weeks=offset) for offset in range(7, -1, -1)]
+    start = datetime.combine(week_starts[0], time.min)
+    end = datetime.combine(current_week + timedelta(weeks=1), time.min)
+    applications = (Application.query.with_entities(Application.created_at)
+                    .filter(Application.created_at >= start, Application.created_at < end).all())
+    weekly_counts = {week: 0 for week in week_starts}
+    for (created_at,) in applications:
+        week = created_at.date() - timedelta(days=created_at.weekday())
+        weekly_counts[week] += 1
+    weekly = [(week, weekly_counts[week]) for week in week_starts]
+    top_industries = (
+        db.session.query(IndustryProfile.sector, func.count(Application.id).label("application_count"))
+        .join(Internship, Internship.company_id == IndustryProfile.id)
+        .join(Application, Application.internship_id == Internship.id)
+        .filter(IndustryProfile.sector != "")
+        .group_by(IndustryProfile.sector)
+        .order_by(func.count(Application.id).desc(), IndustryProfile.sector.asc())
+        .limit(5)
+        .all()
+    )
+    max_weekly = max((count for _, count in weekly), default=0) or 1
+    max_industry = max((count for _, count in top_industries), default=0) or 1
+    return render_template("admin/analytics.html", weekly=weekly, top_industries=top_industries,
+                           max_weekly=max_weekly, max_industry=max_industry)
 
 
 @bp.route("/users")

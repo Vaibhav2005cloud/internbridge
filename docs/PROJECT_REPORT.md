@@ -23,6 +23,7 @@ interview and communicate.
 | Employer applicant tools | `applicants` is paginated, `applicants_csv` exports the listing's applicants, and `profile` accepts PNG/JPG logos with signature and size checks |
 | Contact candidates and schedule interviews | `application_detail` interview form notifies the candidate; per-application message thread |
 | Admin panel with secure access | `blueprints/admin.py`, restricted by `role_required("admin")`; admin accounts are created only from the CLI |
+| Admin analytics | `admin.analytics` shows weekly application counts and the highest-application industry sectors as accessible HTML progress bars |
 | Monitor activity, review reports, handle disputes | audit log (`/admin/activity`), report queue with resolution notes (`/admin/reports`), user deactivation, listing removal |
 | E-mail notifications | `services.send_email` (SMTP, or `instance/outbox.log` when SMTP is not configured) |
 | In-app messaging | `main.thread`, `main.inbox`; visible only to the two parties |
@@ -66,7 +67,7 @@ Automated tests (`python -m pytest`) cover the registration and login flows, e-m
 reset, lockout, role boundaries,
 cross-company access attempts, search filters, schema migrations, deadline enforcement, the apply, review,
 interview and notify lifecycle, messaging rate limits, bookmarks, skill matching, applicant export and pagination,
-company logo validation, report moderation, user deactivation, data export, account deletion
+company logo validation, weekly admin analytics, report moderation, user deactivation, data export, account deletion
 (including file removal), XSS escaping and CSRF.
 
 ## 6. Known limitations and future work

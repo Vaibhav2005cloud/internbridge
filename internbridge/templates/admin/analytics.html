@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.dashboard') }}">Administration</a></p>
+<h1>Platform analytics</h1>
+<section class="card">
+  <h2>Applications per week</h2>
+  {% for week, count in weekly %}
+    <div class="analytics-row">
+      <div class="row-between"><span>Week of {{ week.strftime('%d %b %Y') }}</span><strong>{{ count }}</strong></div>
+      <progress class="analytics-bar" value="{{ count }}" max="{{ max_weekly }}">{{ count }}</progress>
+    </div>
+  {% endfor %}
+</section>
+<section class="card">
+  <h2>Top industries by applications</h2>
+  {% if top_industries %}
+    {% for sector, count in top_industries %}
+      <div class="analytics-row">
+        <div class="row-between"><span>{{ sector }}</span><strong>{{ count }}</strong></div>
+        <progress class="analytics-bar" value="{{ count }}" max="{{ max_industry }}">{{ count }}</progress>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="empty">No applications have been received yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
