@@ -5,7 +5,7 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from flask_login import current_user, login_required, login_user, logout_user
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from ..extensions import db
+from ..extensions import db, limiter
 from ..models import IndustryProfile, Role, StudentProfile, User, utcnow
 from ..services import audit, send_email
 from ..utils import clean, home_endpoint, password_errors, valid_email
@@ -46,6 +46,7 @@ def _token_user(token, salt, max_age):
 
 
 @bp.route("/register", methods=["GET", "POST"])
+@limiter.limit("10 per hour", methods=["POST"])
 def register():
     if current_user.is_authenticated:
         return redirect(url_for(home_endpoint(current_user)))
@@ -107,6 +108,7 @@ def verify_email(token):
 
 
 @bp.route("/resend-verification", methods=["GET", "POST"])
+@limiter.limit("5 per hour", methods=["POST"])
 def resend_verification():
     if request.method == "POST":
         email = clean(request.form.get("email"), 254).lower()
@@ -121,6 +123,7 @@ def resend_verification():
 
 
 @bp.route("/forgot-password", methods=["GET", "POST"])
+@limiter.limit("5 per hour", methods=["POST"])
 def forgot_password():
     if request.method == "POST":
         email = clean(request.form.get("email"), 254).lower()
@@ -135,6 +138,7 @@ def forgot_password():
 
 
 @bp.route("/reset-password/<token>", methods=["GET", "POST"])
+@limiter.limit("10 per hour", methods=["POST"])
 def reset_password(token):
     user = _token_user(token, _RESET_SALT, current_app.config["PASSWORD_RESET_TOKEN_MAX_AGE"])
     if not user:
@@ -159,6 +163,7 @@ def reset_password(token):
 
 
 @bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
 def login():
     if current_user.is_authenticated:
         return redirect(url_for(home_endpoint(current_user)))

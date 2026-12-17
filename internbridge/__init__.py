@@ -5,7 +5,7 @@ import click
 from flask import Flask, render_template
 
 from .config import Config
-from .extensions import csrf, db, login_manager, migrate
+from .extensions import csrf, db, limiter, login_manager, migrate
 
 
 def create_app(config_object=Config) -> Flask:
@@ -15,6 +15,7 @@ def create_app(config_object=Config) -> Flask:
 
     db.init_app(app)
     migrate.init_app(app, db)
+    limiter.init_app(app)
     csrf.init_app(app)
     login_manager.init_app(app)
 

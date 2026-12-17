@@ -2,7 +2,7 @@ import io
 from datetime import date, timedelta
 
 from internbridge.extensions import db
-from internbridge.models import Application, Internship, Notification
+from internbridge.models import Application, Internship, Message, Notification
 from .conftest import PDF, complete_student, login, make_client, post_listing, register
 
 
@@ -108,6 +108,19 @@ def test_messaging(app, world):
         assert Notification.query.filter(Notification.message.like("New message%")).count() == 2
     assert b"Write a message" in world["student"].post("/applications/1/messages", data={"body": " "},
                                                        follow_redirects=True).data
+
+
+def test_messaging_is_rate_limited(app, world):
+    world["student"].post("/student/apply/1")
+    for index in range(30):
+        response = world["student"].post(
+            "/applications/1/messages", data={"body": f"Message {index}"}
+        )
+        assert response.status_code == 302
+    limited = world["student"].post("/applications/1/messages", data={"body": "One too many"})
+    assert limited.status_code == 429
+    with app.app_context():
+        assert Message.query.count() == 30
 
 
 def test_resume_validation(app):

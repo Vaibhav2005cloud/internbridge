@@ -5,7 +5,7 @@ from flask import (Blueprint, abort, flash, jsonify, redirect, render_template, 
 from flask_login import current_user, login_required, logout_user
 from sqlalchemy import or_
 
-from ..extensions import db
+from ..extensions import db, limiter
 from ..models import (Application, IndustryProfile, Internship, Message, Notification, Report, Role,
                       User)
 from ..services import audit, notify
@@ -132,6 +132,7 @@ def inbox():
 
 @bp.route("/applications/<int:app_id>/messages", methods=["GET", "POST"])
 @login_required
+@limiter.limit("30 per hour", methods=["POST"])
 def thread(app_id):
     a = _thread_application(app_id)
     if request.method == "POST":

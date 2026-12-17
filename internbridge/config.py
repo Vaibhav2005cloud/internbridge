@@ -61,6 +61,7 @@ class Config:
     EMAIL_VERIFICATION_TOKEN_MAX_AGE = 24 * 60 * 60
     PASSWORD_RESET_TOKEN_MAX_AGE = 60 * 60
     PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:5000").rstrip("/")
+    RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
 
 
 class TestConfig(Config):

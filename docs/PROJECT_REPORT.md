@@ -50,6 +50,7 @@ A student may withdraw at any time before a final decision and may re-apply whil
 ## 4. Security controls
 - Authentication: salted password hashes, password policy, lockout after 5 failures for 15 minutes, generic error messages, deactivated accounts cannot sign in.
 - E-mail verification and password reset use purpose-specific signed links with expiry. E-mailed links use the configured canonical origin; reset and resend responses do not disclose whether an address is registered.
+- Flask-Limiter applies per-IP limits to login, registration, verification resend, password reset and messaging. Use shared storage such as Redis for multi-worker deployments.
 - Authorisation: every route checks role; every object lookup checks ownership (404 on foreign objects so existence is not leaked).
 - CSRF tokens on all state-changing requests; logout is POST-only.
 - Headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy.
@@ -61,13 +62,13 @@ A student may withdraw at any time before a final decision and may re-apply whil
 Automated tests (`python -m pytest`) cover the registration and login flows, e-mail verification and password
 reset, lockout, role boundaries,
 cross-company access attempts, search filters, schema migrations, deadline enforcement, the apply, review,
-interview and notify lifecycle, messaging, report moderation, user deactivation, data export, account deletion
+interview and notify lifecycle, messaging rate limits, report moderation, user deactivation, data export, account deletion
 (including file removal), XSS escaping and CSRF.
 
 ## 6. Known limitations and future work
 - E-mail is sent synchronously; a job queue (Celery or RQ) would suit high volume.
-- Login throttling is per account; per-IP rate limiting (for example Flask-Limiter with Redis) should be added at scale.
-- Password reset by e-mail and e-mail address verification are not included yet.
+- Login also retains the per-account lockout; rate-limit storage is process-local by default, so multi-worker
+  production deployments should configure a shared backend such as Redis.
 - SQLite is the default; PostgreSQL is available for concurrent production load. Run `flask --app wsgi db upgrade`
   after deployment and whenever a migration is added.
 - Resume files are stored on local disk; object storage with virus scanning is recommended for production.

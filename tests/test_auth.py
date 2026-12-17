@@ -174,10 +174,24 @@ def test_verification_and_password_reset_posts_require_csrf(app):
     assert client.post("/reset-password/invalid").status_code == 400
 
 
+def test_registration_rate_limit_returns_429_after_ten_posts(client):
+    invalid_data = {
+        "role": "student", "email": "invalid", "name": "", "password": "short",
+        "confirm": "short", "consent": "1",
+    }
+    for _ in range(10):
+        assert client.post("/register", data=invalid_data).status_code == 400
+    limited = client.post("/register", data=invalid_data)
+    assert limited.status_code == 429
+
+
 def test_role_protection(world):
     assert world["student"].get("/industry/dashboard").status_code == 403
     assert world["company"].get("/admin/").status_code == 403
     assert make_client(world["student"].application).get("/student/dashboard").status_code == 302
+    assert make_client(world["student"].application).post(
+        "/applications/1/messages", data={"body": "Hello"}
+    ).status_code == 302
 
 
 def test_security_headers_and_csrf(app):

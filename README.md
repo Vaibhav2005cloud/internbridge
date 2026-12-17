@@ -17,7 +17,7 @@ review applicants, schedule interviews and message candidates. Administrators mo
 | Messaging | Private thread per application between the student and the employer |
 | Admin panel | Platform statistics, user search and (de)activation, listing moderation, report queue with resolution notes, searchable activity log |
 | Privacy | Privacy notice, explicit consent at registration, JSON data export, permanent account deletion that also removes the stored resume |
-| Security | CSRF protection on every form, CSP and other security headers, output escaping, role and ownership checks on every route, upload validation, safe redirects |
+| Security | CSRF protection on every form, per-IP rate limits on authentication and messaging, CSP and other security headers, output escaping, role and ownership checks on every route, upload validation, safe redirects |
 | UX | Responsive layout, keyboard focus styles, skip link, reduced-motion support, no external fonts or CDNs |
 
 ## Tech stack
@@ -50,13 +50,16 @@ flask --app wsgi create-admin
 
 Environment variables (see `.env.example`): `SECRET_KEY`, `DATABASE_URL`, `SESSION_COOKIE_SECURE`,
 `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_SENDER`,
-`PUBLIC_BASE_URL`, `INSTANCE_DIR`, `UPLOAD_FOLDER`.
+`PUBLIC_BASE_URL`, `RATELIMIT_STORAGE_URI`, `INSTANCE_DIR`, `UPLOAD_FOLDER`.
 If `SECRET_KEY` is not set, a random key is generated once and stored in
 `instance/secret_key`, so sessions survive restarts.
 
 New registrations must verify their e-mail before signing in. Verification links expire after 24 hours;
 password-reset links expire after one hour. Set `PUBLIC_BASE_URL` to the canonical site origin so emailed
 links do not depend on the incoming Host header.
+Login, registration, verification/reset requests and messaging are rate-limited per client IP.
+The default `memory://` limiter storage is appropriate for local development; production workers should
+share a supported backend, such as Redis, through `RATELIMIT_STORAGE_URI`.
 
 SQLite is the default. PostgreSQL URLs using `postgres://`, `postgresql://` or
 `postgresql+psycopg://` are supported through `DATABASE_URL`. Apply schema changes with
