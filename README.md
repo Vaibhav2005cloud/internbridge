@@ -10,7 +10,7 @@ review applicants, schedule interviews and message candidates. Administrators mo
 
 | Area | What it does |
 |------|--------------|
-| Accounts | Separate student and employer registration, salted password hashing, sign-in lockout after 5 failed attempts, 8-hour sessions |
+| Accounts | Separate student and employer registration, e-mail verification, signed password-reset links, salted password hashing, sign-in lockout after 5 failed attempts, 8-hour sessions |
 | Students | Profile with resume upload (PDF/DOC/DOCX, signature-checked), search, filters (keyword, location, industry, work mode, duration, paid/unpaid), one-click apply, application dashboard, withdraw and re-apply |
 | Employers | Company profile, post/edit/close internships with requirements and deadlines, applicant list with status filter, resume download, status updates, interview scheduling |
 | Notifications | In-app notifications plus e-mail for new applications, status changes, interview invitations and messages (SMTP, or a local outbox log when SMTP is not configured) |
@@ -50,8 +50,13 @@ flask --app wsgi create-admin
 
 Environment variables (see `.env.example`): `SECRET_KEY`, `DATABASE_URL`, `SESSION_COOKIE_SECURE`,
 `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_SENDER`,
-`INSTANCE_DIR`, `UPLOAD_FOLDER`. If `SECRET_KEY` is not set, a random key is generated once and stored in
+`PUBLIC_BASE_URL`, `INSTANCE_DIR`, `UPLOAD_FOLDER`.
+If `SECRET_KEY` is not set, a random key is generated once and stored in
 `instance/secret_key`, so sessions survive restarts.
+
+New registrations must verify their e-mail before signing in. Verification links expire after 24 hours;
+password-reset links expire after one hour. Set `PUBLIC_BASE_URL` to the canonical site origin so emailed
+links do not depend on the incoming Host header.
 
 SQLite is the default. PostgreSQL URLs using `postgres://`, `postgresql://` or
 `postgresql+psycopg://` are supported through `DATABASE_URL`. Apply schema changes with
@@ -66,14 +71,15 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite covers authentication, authorisation boundaries, search filters, database migrations, the full
-application lifecycle, messaging, moderation, validation, XSS escaping, CSRF, data export and account deletion.
+The suite covers authentication, e-mail verification and password reset, authorisation boundaries, search
+filters, database migrations, the full application lifecycle, messaging, moderation, validation, XSS escaping,
+CSRF, data export and account deletion.
 
 ## Deployment
 
 ```bash
 copy .env.example .env       # Windows PowerShell: Copy-Item .env.example .env
-# Set SECRET_KEY and matching URL-safe PostgreSQL credentials in .env.
+# Set SECRET_KEY, PUBLIC_BASE_URL, and matching URL-safe PostgreSQL credentials in .env.
 docker compose up --build
 ```
 

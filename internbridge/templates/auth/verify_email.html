@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Verify e-mail{% endblock %}
+{% block content %}
+<section class="narrow card">
+  <h1>Verify your e-mail</h1>
+  {% if already_verified %}
+  <p>This e-mail address is already verified. You can sign in.</p>
+  <a class="btn" href="{{ url_for('auth.login') }}">Sign in</a>
+  {% else %}
+  <p>Confirm this e-mail address to activate sign-in.</p>
+  <form method="post">{{ csrf() }}<button class="btn" type="submit">Verify e-mail</button></form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Check your e-mail{% endblock %}
+{% block content %}
+<section class="narrow card">
+  <h1>Check your e-mail</h1>
+  <p>If the address is eligible, instructions will arrive shortly. Follow the link in the message to continue.</p>
+  <p class="muted"><a href="{{ url_for('auth.resend_verification') }}">Request another verification e-mail</a></p>
+</section>
+{% endblock %}

@@ -33,7 +33,7 @@ LISTINGS = [
 
 
 def _user(email, role):
-    user = User(email=email, role=role, consented_at=utcnow())
+    user = User(email=email, role=role, email_verified=True, consented_at=utcnow())
     user.set_password(DEMO_PASSWORD)
     db.session.add(user)
     return user

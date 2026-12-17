@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_macros.html" import field, csrf %}
+{% block title %}Resend verification{% endblock %}
+{% block content %}
+<section class="narrow card">
+  <h1>Request a verification e-mail</h1>
+  <form method="post" novalidate>{{ csrf() }}
+    {{ field('E-mail', 'email', email, 'email', True, autocomplete='email') }}
+    <button class="btn" type="submit">Send verification link</button>
+  </form>
+</section>
+{% endblock %}

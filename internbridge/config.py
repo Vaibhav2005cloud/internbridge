@@ -58,6 +58,9 @@ class Config:
     MAIL_USE_TLS = os.environ.get("MAIL_USE_TLS", "1") == "1"
     MAIL_SENDER = os.environ.get("MAIL_SENDER", "InternBridge <no-reply@internbridge.local>")
     OUTBOX_FILE = os.environ.get("OUTBOX_FILE", str(INSTANCE_DIR / "outbox.log"))
+    EMAIL_VERIFICATION_TOKEN_MAX_AGE = 24 * 60 * 60
+    PASSWORD_RESET_TOKEN_MAX_AGE = 60 * 60
+    PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:5000").rstrip("/")
 
 
 class TestConfig(Config):

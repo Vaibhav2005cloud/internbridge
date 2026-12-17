@@ -1,5 +1,7 @@
 import io
+import re
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -35,8 +37,29 @@ def make_client(app):
 
 
 def register(client, role, email, name, password="Passw0rd!"):
-    return client.post("/register", data={"role": role, "email": email, "name": name, "password": password,
-                                         "confirm": password, "consent": "1"}, follow_redirects=True)
+    response = client.post("/register", data={"role": role, "email": email, "name": name,
+                                              "password": password, "confirm": password,
+                                              "consent": "1"})
+    assert response.status_code == 200
+    token = emailed_token(client.application, email, "Verify your e-mail", "verify-email")
+    assert token
+    path = f"/verify-email/{token}"
+    assert client.get(path).status_code == 200
+    assert client.post(path).status_code == 302
+    login(client, email, password)
+    profile_url = "/student/profile" if role == "student" else "/industry/profile"
+    return client.get(profile_url)
+
+
+def emailed_token(app, email, subject, route):
+    outbox = Path(app.config["OUTBOX_FILE"]).read_text(encoding="utf-8")
+    for message in reversed(outbox.split("---")):
+        if f"To: {email} | {subject}" not in message:
+            continue
+        match = re.search(rf"/{re.escape(route)}/([A-Za-z0-9._-]+)", message)
+        if match:
+            return match.group(1)
+    return None
 
 
 def login(client, email, password="Passw0rd!"):
@@ -74,7 +97,8 @@ def world(app):
     register(student, "student", "asha@example.com", "Asha Rao")
     complete_student(student)
     with app.app_context():
-        user = User(email="admin@example.com", role=Role.ADMIN, consented_at=utcnow())
+        user = User(email="admin@example.com", role=Role.ADMIN, email_verified=True,
+                    consented_at=utcnow())
         user.set_password("Passw0rd!")
         db.session.add(user)
         db.session.commit()

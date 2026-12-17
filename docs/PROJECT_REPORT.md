@@ -9,7 +9,7 @@ interview and communicate.
 
 | Requirement | Implementation |
 |---|---|
-| Registration and authentication for students and industries | `blueprints/auth.py`; role chosen at sign-up; hashed passwords; lockout; session cookie hardening |
+| Registration and authentication for students and industries | `blueprints/auth.py`; role chosen at sign-up; verified e-mail; signed password reset; hashed passwords; lockout; session cookie hardening |
 | Student profile and resume upload | `blueprints/student.py` `profile`; `utils.save_resume` validates extension, size (2 MB) and file signature |
 | Search and browse internships | `blueprints/main.py` `internships`; paginated |
 | Filters: location, industry, duration, other criteria | keyword, location, industry sector, work mode, min/max weeks, paid/unpaid, sort order |
@@ -49,6 +49,7 @@ A student may withdraw at any time before a final decision and may re-apply whil
 
 ## 4. Security controls
 - Authentication: salted password hashes, password policy, lockout after 5 failures for 15 minutes, generic error messages, deactivated accounts cannot sign in.
+- E-mail verification and password reset use purpose-specific signed links with expiry. E-mailed links use the configured canonical origin; reset and resend responses do not disclose whether an address is registered.
 - Authorisation: every route checks role; every object lookup checks ownership (404 on foreign objects so existence is not leaked).
 - CSRF tokens on all state-changing requests; logout is POST-only.
 - Headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy.
@@ -57,7 +58,8 @@ A student may withdraw at any time before a final decision and may re-apply whil
 - Open-redirect protection on the `next` parameter.
 
 ## 5. Testing
-Automated tests (`python -m pytest`) cover the registration and login flows, lockout, role boundaries,
+Automated tests (`python -m pytest`) cover the registration and login flows, e-mail verification and password
+reset, lockout, role boundaries,
 cross-company access attempts, search filters, schema migrations, deadline enforcement, the apply, review,
 interview and notify lifecycle, messaging, report moderation, user deactivation, data export, account deletion
 (including file removal), XSS escaping and CSRF.

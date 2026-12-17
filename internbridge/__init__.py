@@ -86,7 +86,7 @@ def register_cli(app: Flask):
             raise click.ClickException(" ".join(problems))
         if User.query.filter_by(email=email).first():
             raise click.ClickException("That e-mail is already registered.")
-        user = User(email=email, role=Role.ADMIN, consented_at=utcnow())
+        user = User(email=email, role=Role.ADMIN, email_verified=True, consented_at=utcnow())
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
