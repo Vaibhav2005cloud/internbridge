@@ -30,6 +30,9 @@ def test_postgresql_database_urls_use_psycopg(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://user@localhost/internbridge")
     assert _database_uri() == "postgresql+psycopg://user@localhost/internbridge"
 
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user@localhost/internbridge")
+    assert _database_uri() == "postgresql+psycopg://user@localhost/internbridge"
+
 
 def test_email_migration_preserves_existing_accounts_as_verified(tmp_path):
     class MigrationConfig(TestConfig):

@@ -12,9 +12,14 @@ from .utils import client_ip
 
 
 def send_email(to: str, subject: str, body: str) -> bool:
-    """Send via SMTP when configured; otherwise append to the local outbox log."""
+    """Send via SMTP; use the local outbox only outside Render."""
     cfg = current_app.config
     if not cfg["MAIL_SERVER"]:
+        if cfg.get("RENDER"):
+            current_app.logger.warning(
+                "E-mail delivery skipped because MAIL_SERVER is not configured."
+            )
+            return False
         try:
             path = Path(cfg["OUTBOX_FILE"])
             path.parent.mkdir(parents=True, exist_ok=True)

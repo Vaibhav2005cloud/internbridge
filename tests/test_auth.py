@@ -1,8 +1,13 @@
+import io
+import logging
 from pathlib import Path
 
 from itsdangerous import URLSafeTimedSerializer
 
-from internbridge.models import User
+from internbridge import create_app
+from internbridge.config import TestConfig
+from internbridge.extensions import db
+from internbridge.models import Role, User, utcnow
 from .conftest import emailed_token, login, make_client, register
 
 
@@ -165,6 +170,101 @@ def test_password_reset_expiration_and_token_account_binding(app):
     }).status_code == 302
     with app.app_context():
         assert User.query.filter_by(email="owner-user@example.invalid").one().check_password("Passw0rd!")
+
+
+def test_demo_auto_verify_marks_new_accounts_verified_without_email(app, client):
+    app.config["DEMO_AUTO_VERIFY"] = True
+    response = client.post("/register", data={
+        "role": "student",
+        "email": "demo-user@example.invalid",
+        "name": "Demo User",
+        "password": "Passw0rd!",
+        "confirm": "Passw0rd!",
+        "consent": "1",
+    })
+    assert response.status_code == 200
+    assert b"ready to sign in" in response.data
+    assert not Path(app.config["OUTBOX_FILE"]).exists()
+    with app.app_context():
+        assert User.query.filter_by(email="demo-user@example.invalid").one().email_verified is True
+    assert client.post("/login", data={
+        "email": "demo-user@example.invalid",
+        "password": "Passw0rd!",
+    }).status_code == 302
+
+
+def test_render_without_smtp_warns_and_blocks_unverified_registration(tmp_path):
+    class RenderConfig(TestConfig):
+        RENDER = True
+        DEMO_AUTO_VERIFY = False
+        MAIL_SERVER = ""
+        UPLOAD_FOLDER = str(tmp_path / "uploads")
+        OUTBOX_FILE = str(tmp_path / "outbox.log")
+
+    logger = logging.getLogger("internbridge")
+    original_handlers = logger.handlers[:]
+    original_propagate = logger.propagate
+    output = io.StringIO()
+    logger.handlers[:] = [logging.StreamHandler(output)]
+    try:
+        app = create_app(RenderConfig)
+    finally:
+        logger.handlers[:] = original_handlers
+        logger.propagate = original_propagate
+    startup_log = output.getvalue()
+    assert "MAIL_SERVER is not configured" in startup_log
+    assert "registration is disabled" in startup_log
+    with app.app_context():
+        db.create_all()
+    client = app.test_client()
+    response = client.post("/register", data={
+        "role": "student",
+        "email": "blocked-user@example.invalid",
+        "name": "User",
+        "password": "Passw0rd!",
+        "confirm": "Passw0rd!",
+        "consent": "1",
+    })
+    assert response.status_code == 503
+    with app.app_context():
+        assert User.query.filter_by(email="blocked-user@example.invalid").first() is None
+        db.session.remove()
+        db.drop_all()
+
+
+def test_render_verification_and_reset_email_failures_are_logged_and_generic(app, caplog):
+    app.config.update(RENDER=True, MAIL_SERVER="", DEMO_AUTO_VERIFY=False)
+    previous_propagate = app.logger.propagate
+    app.logger.propagate = True
+    with app.app_context():
+        user = User(
+            email="mail-user@example.invalid",
+            role=Role.STUDENT,
+            email_verified=False,
+            consented_at=utcnow(),
+        )
+        user.set_password("Passw0rd!")
+        db.session.add(user)
+        db.session.commit()
+
+    client = app.test_client()
+    try:
+        with caplog.at_level(logging.WARNING, logger="internbridge"):
+            reset_known = client.post("/forgot-password", data={"email": "mail-user@example.invalid"})
+            reset_unknown = client.post("/forgot-password", data={"email": "missing@example.invalid"})
+            verify_known = client.post("/resend-verification", data={"email": "mail-user@example.invalid"})
+            verify_unknown = client.post("/resend-verification", data={"email": "missing@example.invalid"})
+    finally:
+        app.logger.propagate = previous_propagate
+
+    assert reset_known.status_code == reset_unknown.status_code == 200
+    assert reset_known.data == reset_unknown.data
+    assert verify_known.status_code == verify_unknown.status_code == 200
+    assert verify_known.data == verify_unknown.data
+    logs = "\n".join(record.getMessage() for record in caplog.records)
+    assert logs.count("E-mail delivery skipped because MAIL_SERVER is not configured.") == 2
+    assert "mail-user@example.invalid" not in logs
+    assert not Path(app.config["OUTBOX_FILE"]).exists()
 
 
 def test_verification_and_password_reset_posts_require_csrf(app):

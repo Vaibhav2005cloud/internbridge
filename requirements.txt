@@ -10,6 +10,7 @@ limits==5.8.0
 Mako==1.4.3
 ordered-set==4.1.0
 psycopg[binary]==3.3.10
+redis==8.2.1
 tzdata==2026.6
 wrapt==2.5.2
 gunicorn==22.0.0

@@ -32,12 +32,42 @@ def _database_uri() -> str:
     return url
 
 
+def _public_base_url() -> str:
+    """Prefer an explicit canonical URL, then Render's public service URL."""
+    return (
+        os.environ.get("PUBLIC_BASE_URL")
+        or os.environ.get("RENDER_EXTERNAL_URL")
+        or "http://127.0.0.1:5000"
+    ).rstrip("/")
+
+
+def _trusted_proxy_count() -> int:
+    configured_count = os.environ.get("TRUSTED_PROXY_COUNT")
+    if configured_count is None:
+        configured_count = "1" if os.environ.get("RENDER", "").lower() == "true" else "0"
+    count = int(configured_count)
+    if count < 0:
+        raise ValueError("TRUSTED_PROXY_COUNT must be zero or greater.")
+    return count
+
+
+def _demo_auto_verify() -> bool:
+    return os.environ.get("DEMO_AUTO_VERIFY", "0") == "1"
+
+
+def _ratelimit_storage_uri() -> str:
+    return os.environ.get("RATELIMIT_STORAGE_URI") or "memory://"
+
+
 class Config:
+    RENDER = os.environ.get("RENDER", "").lower() == "true"
     SECRET_KEY = _secret_key()
     SQLALCHEMY_DATABASE_URI = _database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", str(INSTANCE_DIR / "uploads"))
+    TRUSTED_PROXY_COUNT = _trusted_proxy_count()
+    DEMO_AUTO_VERIFY = _demo_auto_verify()
     MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB uploads
     MAX_LOGO_SIZE = 1 * 1024 * 1024
     ALLOWED_RESUME_EXTENSIONS = {"pdf", "doc", "docx"}
@@ -62,12 +92,15 @@ class Config:
     OUTBOX_FILE = os.environ.get("OUTBOX_FILE", str(INSTANCE_DIR / "outbox.log"))
     EMAIL_VERIFICATION_TOKEN_MAX_AGE = 24 * 60 * 60
     PASSWORD_RESET_TOKEN_MAX_AGE = 60 * 60
-    PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "http://127.0.0.1:5000").rstrip("/")
-    RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
+    PUBLIC_BASE_URL = _public_base_url()
+    RATELIMIT_STORAGE_URI = _ratelimit_storage_uri()
 
 
 class TestConfig(Config):
     TESTING = True
+    RENDER = False
+    TRUSTED_PROXY_COUNT = 0
+    DEMO_AUTO_VERIFY = False
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     WTF_CSRF_ENABLED = False
     MAIL_SERVER = ""

@@ -71,9 +71,24 @@ def register():
             for error in errors:
                 flash(error, "error")
             return render_template("auth/register.html", role=role, email=email, name=name), 400
+        if (current_app.config["RENDER"] and not current_app.config["MAIL_SERVER"]
+                and not current_app.config["DEMO_AUTO_VERIFY"]):
+            current_app.logger.error(
+                "Registration is unavailable because MAIL_SERVER is not configured."
+            )
+            flash("Registration is temporarily unavailable. Please try again later.", "error")
+            return render_template("auth/register.html", role=role, email=email, name=name), 503
         if User.query.filter_by(email=email).first():
-            return render_template("auth/check_email.html")
-        user = User(email=email, role=role, consented_at=utcnow())
+            return render_template(
+                "auth/check_email.html",
+                demo_auto_verify=current_app.config["DEMO_AUTO_VERIFY"],
+            )
+        user = User(
+            email=email,
+            role=role,
+            email_verified=current_app.config["DEMO_AUTO_VERIFY"],
+            consented_at=utcnow(),
+        )
         user.set_password(password)
         if role == Role.STUDENT:
             user.student = StudentProfile(full_name=name)
@@ -82,11 +97,15 @@ def register():
         db.session.add(user)
         audit("register", f"role={role}", user)
         db.session.commit()
-        _send_action_email(
-            user, "auth.verify_email", _VERIFICATION_SALT, "Verify your e-mail",
-            "Use this link within 24 hours to verify your e-mail address.",
+        if not user.email_verified:
+            _send_action_email(
+                user, "auth.verify_email", _VERIFICATION_SALT, "Verify your e-mail",
+                "Use this link within 24 hours to verify your e-mail address.",
+            )
+        return render_template(
+            "auth/check_email.html",
+            demo_auto_verify=current_app.config["DEMO_AUTO_VERIFY"],
         )
-        return render_template("auth/check_email.html")
     return render_template("auth/register.html", role=role, email="", name="")
 
 

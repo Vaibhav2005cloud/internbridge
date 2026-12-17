@@ -7,7 +7,19 @@ services:
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env}
       DATABASE_URL: ${COMPOSE_DATABASE_URL:?Set COMPOSE_DATABASE_URL in .env}
       INSTANCE_DIR: /data
+      UPLOAD_FOLDER: /data/uploads
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env}
+      PORT: "8000"
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-3}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-0}
+      TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-0}
+      DEMO_AUTO_VERIFY: ${DEMO_AUTO_VERIFY:-0}
+      MAIL_SERVER: ${MAIL_SERVER:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_USE_TLS: ${MAIL_USE_TLS:-1}
+      MAIL_SENDER: ${MAIL_SENDER:-InternBridge <no-reply@example.com>}
       RATELIMIT_STORAGE_URI: ${RATELIMIT_STORAGE_URI:-memory://}
     volumes:
       - internbridge_data:/data

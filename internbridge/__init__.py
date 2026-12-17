@@ -9,6 +9,7 @@ from pathlib import Path
 
 import click
 from flask import Flask, g, has_request_context, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Config
 from .extensions import csrf, db, limiter, login_manager, migrate
@@ -37,6 +38,17 @@ class JsonLogFormatter(logging.Formatter):
 def create_app(config_object=Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_object)
+    proxy_count = app.config["TRUSTED_PROXY_COUNT"]
+    if not isinstance(proxy_count, int) or proxy_count < 0:
+        raise ValueError("TRUSTED_PROXY_COUNT must be zero or greater.")
+    if proxy_count:
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=proxy_count,
+            x_proto=proxy_count,
+            x_host=proxy_count,
+            x_port=proxy_count,
+        )
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
 
     db.init_app(app)
@@ -50,6 +62,18 @@ def create_app(config_object=Config) -> Flask:
         handler.setFormatter(JsonLogFormatter())
     app.logger.setLevel(logging.INFO)
     app.logger.propagate = False
+
+    if app.config["RENDER"] and not app.config["MAIL_SERVER"]:
+        if app.config["DEMO_AUTO_VERIFY"]:
+            app.logger.warning(
+                "MAIL_SERVER is not configured; account verification is bypassed for demo use, "
+                "but password reset and outbound notification e-mails cannot be delivered."
+            )
+        else:
+            app.logger.warning(
+                "MAIL_SERVER is not configured; verification and password-reset e-mails cannot "
+                "be delivered, and new account registration is disabled."
+            )
 
     from .models import Notification, User
 
