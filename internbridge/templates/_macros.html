@@ -40,7 +40,10 @@
 {% macro listing(i, match_percentage=None, bookmarked=False) %}
 <article class="listing">
   <h3><a href="{{ url_for('main.internship_detail', internship_id=i.id) }}">{{ i.title }}</a></h3>
-  <p class="company">{{ i.company.company_name }} &middot; {{ i.company.sector }}</p>
+  <p class="company">
+    {% if i.company.logo_file %}<img class="company-logo" src="{{ url_for('industry.company_logo', company_id=i.company.id) }}" alt="">{% endif %}
+    {{ i.company.company_name }} &middot; {{ i.company.sector }}
+  </p>
   <ul class="facts">
     <li>{{ i.location }} ({{ i.mode|capitalize }})</li>
     <li>{{ i.duration_weeks }} weeks</li>

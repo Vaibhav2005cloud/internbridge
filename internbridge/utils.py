@@ -16,6 +16,11 @@ MODES = [("onsite", "On-site"), ("remote", "Remote"), ("hybrid", "Hybrid")]
 REPORT_REASONS = ["Fraud or scam", "Fake company or profile", "Inappropriate content",
                   "Harassment", "Unpaid work presented as paid", "Other"]
 _SIGNATURES = {"pdf": (b"%PDF",), "docx": (b"PK\x03\x04",), "doc": (b"\xd0\xcf\x11\xe0",)}
+_LOGO_SIGNATURES = {
+    ".png": b"\x89PNG\r\n\x1a\n",
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+}
 
 
 def clean(value, max_len=255) -> str:
@@ -115,6 +120,26 @@ def save_resume(file_storage, user_id: int):
 def delete_resume(stored_name):
     if stored_name:
         (Path(current_app.config["UPLOAD_FOLDER"]) / stored_name).unlink(missing_ok=True)
+
+
+def save_company_logo(file_storage):
+    """Validate and store a small PNG or JPEG company logo."""
+    original = Path(file_storage.filename or "").name
+    extension = Path(original).suffix.lower()
+    signature = _LOGO_SIGNATURES.get(extension)
+    if not signature:
+        raise ValueError("Company logo must be a PNG or JPG image.")
+    content = file_storage.stream.read(current_app.config["MAX_LOGO_SIZE"] + 1)
+    if len(content) > current_app.config["MAX_LOGO_SIZE"]:
+        raise ValueError("Company logo must be no larger than 1 MB.")
+    if not content.startswith(signature):
+        raise ValueError("The uploaded file does not look like a valid PNG or JPG image.")
+    file_storage.stream.seek(0)
+    folder = Path(current_app.config["UPLOAD_FOLDER"])
+    folder.mkdir(parents=True, exist_ok=True)
+    stored = f"company_{uuid.uuid4().hex}{extension}"
+    file_storage.save(folder / stored)
+    return stored
 
 
 def redirect_home():

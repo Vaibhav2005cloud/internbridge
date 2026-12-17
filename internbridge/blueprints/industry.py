@@ -1,10 +1,15 @@
-from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_from_directory, url_for
+import csv
+import io
+
+from flask import (Blueprint, Response, abort, current_app, flash, redirect, render_template, request,
+                   send_from_directory, url_for)
 from flask_login import current_user
 
 from ..extensions import db
-from ..models import Application, Internship, Status
+from ..models import Application, IndustryProfile, Internship, Status
 from ..services import audit, notify
-from ..utils import (SECTORS, clean, parse_date, parse_datetime, role_required, to_int)
+from ..utils import (SECTORS, clean, delete_resume, parse_date, parse_datetime, role_required,
+                     save_company_logo, to_int)
 
 bp = Blueprint("industry", __name__, url_prefix="/industry")
 
@@ -50,18 +55,39 @@ def profile():
             errors.append("Choose an industry sector.")
         if website and not website.lower().startswith(("http://", "https://")):
             errors.append("Website must start with http:// or https://.")
+        upload = request.files.get("logo")
+        new_logo = None
+        if upload and upload.filename and not errors:
+            try:
+                new_logo = save_company_logo(upload)
+            except ValueError as exc:
+                errors.append(str(exc))
         if errors:
             for e in errors:
                 flash(e, "error")
             return render_template("industry/profile.html", c=c, sectors=SECTORS), 400
+        old_logo = c.logo_file
         c.company_name, c.sector, c.website = name, sector, website
         c.location = clean(request.form.get("location"), 120)
         c.description = clean(request.form.get("description"), 3000)
+        if new_logo:
+            c.logo_file = new_logo
         audit("profile_update", "industry", current_user)
         db.session.commit()
+        if new_logo and old_logo:
+            delete_resume(old_logo)
         flash("Company profile saved.", "success")
         return redirect(url_for("industry.dashboard"))
     return render_template("industry/profile.html", c=c, sectors=SECTORS)
+
+
+@bp.route("/company-logo/<int:company_id>")
+def company_logo(company_id):
+    company = db.session.get(IndustryProfile, company_id) or abort(404)
+    if not company.logo_file:
+        abort(404)
+    return send_from_directory(current_app.config["UPLOAD_FOLDER"], company.logo_file,
+                               as_attachment=False)
 
 
 def _read_listing_form(form):
@@ -161,8 +187,43 @@ def applicants(internship_id):
     query = Application.query.filter_by(internship_id=item.id)
     if status in Status.LABELS:
         query = query.filter_by(status=status)
-    apps = query.order_by(Application.created_at.desc()).all()
-    return render_template("industry/applicants.html", item=item, apps=apps, status=status)
+    page = to_int(request.args.get("page"), 1) or 1
+    pagination = query.order_by(Application.created_at.desc()).paginate(
+        page=page, per_page=current_app.config["APPLICANTS_PER_PAGE"], error_out=False
+    )
+    keep = {"status": status} if status else {}
+    return render_template("industry/applicants.html", item=item, apps=pagination.items,
+                           pagination=pagination, status=status, keep=keep)
+
+
+@bp.route("/internships/<int:internship_id>/applicants.csv")
+@role_required("industry")
+def applicants_csv(internship_id):
+    item = _own_internship(internship_id)
+    applications = (Application.query.filter_by(internship_id=item.id)
+                    .order_by(Application.created_at.desc()).all())
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(("Candidate", "E-mail", "Phone", "College", "Degree", "Graduation year",
+                     "Location", "Skills", "Status", "Applied at", "Cover note"))
+    for application in applications:
+        student = application.student
+        writer.writerow(tuple(_csv_safe(value) for value in (
+            student.full_name, student.user.email, student.phone, student.college, student.degree,
+            student.graduation_year, student.location, student.skills, application.status,
+            application.created_at.isoformat(), application.cover_note,
+        )))
+    return Response(
+        output.getvalue(), mimetype="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename=applicants-{item.id}.csv"},
+    )
+
+
+def _csv_safe(value):
+    text = "" if value is None else str(value)
+    if text.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
 
 
 @bp.route("/applications/<int:app_id>", methods=["GET", "POST"])

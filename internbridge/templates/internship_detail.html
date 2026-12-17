@@ -4,7 +4,10 @@
 <article class="detail">
   <p><a href="{{ url_for('main.internships') }}">All internships</a></p>
   <h1>{{ item.title }}</h1>
-  <p class="company">{{ item.company.company_name }} &middot; {{ item.company.sector }} &middot; {{ item.company.location }}</p>
+  <p class="company">
+    {% if item.company.logo_file %}<img class="company-logo" src="{{ url_for('industry.company_logo', company_id=item.company.id) }}" alt="">{% endif %}
+    {{ item.company.company_name }} &middot; {{ item.company.sector }} &middot; {{ item.company.location }}
+  </p>
   {% if item.status != 'open' %}<div class="flash info">This listing is {{ item.status }}.</div>{% endif %}
   <dl class="facts-grid">
     <div><dt>Location</dt><dd>{{ item.location }} ({{ item.mode|capitalize }})</dd></div>

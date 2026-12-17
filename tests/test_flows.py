@@ -1,3 +1,4 @@
+import csv
 import io
 from datetime import date, timedelta
 
@@ -112,6 +113,94 @@ def test_industry_review_status_and_interview(app, world):
     # e-mail outbox receives the notification text
     with open(app.config["OUTBOX_FILE"], encoding="utf-8") as outbox:
         assert "Interview invitation" in outbox.read()
+
+
+def test_applicants_csv_export_and_ownership(app, world):
+    world["student"].post("/student/apply/1", data={"cover_note": "=1+1"})
+    response = world["company"].get("/industry/internships/1/applicants.csv")
+    assert response.status_code == 200
+    assert response.mimetype == "text/csv"
+    assert "attachment;" in response.headers["Content-Disposition"]
+    rows = list(csv.reader(io.StringIO(response.get_data(as_text=True))))
+    assert rows[0][0:3] == ["Candidate", "E-mail", "Phone"]
+    assert "'=1+1" in rows[1]
+
+    other_company = make_client(app)
+    register(other_company, "industry", "other-owner@example.invalid", "Employer")
+    assert other_company.get("/industry/internships/1/applicants.csv").status_code == 404
+    assert make_client(app).get("/industry/internships/1/applicants.csv").status_code == 302
+    assert world["student"].get("/industry/internships/1/applicants.csv").status_code == 403
+
+
+def test_applicant_list_is_paginated(app, world):
+    app.config["APPLICANTS_PER_PAGE"] = 1
+    world["student"].post("/student/apply/1")
+
+    second_student = make_client(app)
+    register(second_student, "student", "second-student@example.invalid", "Student")
+    complete_student(second_student)
+    second_student.post("/student/apply/1")
+
+    first_page = world["company"].get("/industry/internships/1/applicants?status=applied")
+    second_page = world["company"].get("/industry/internships/1/applicants?status=applied&page=2")
+    assert first_page.status_code == second_page.status_code == 200
+    assert b"Page 1 of 2" in first_page.data
+    assert b"Page 2 of 2" in second_page.data
+    assert first_page.data.count(b"<tbody>") == second_page.data.count(b"<tbody>") == 1
+
+
+def test_company_logo_upload_signature_size_and_public_serving(app, world):
+    png = b"\x89PNG\r\n\x1a\n" + b"test-image"
+    profile = {
+        "company_name": "Company", "sector": "Manufacturing", "location": "City",
+        "website": "", "description": "Company description",
+    }
+    valid = world["company"].post(
+        "/industry/profile",
+        data={**profile, "logo": (io.BytesIO(png), "logo.png")},
+        content_type="multipart/form-data",
+    )
+    assert valid.status_code == 302
+    logo = make_client(app).get("/industry/company-logo/1")
+    assert logo.status_code == 200
+    assert logo.mimetype == "image/png" and logo.data == png
+    logo.close()
+
+    jpg = b"\xff\xd8\xff" + b"test-image"
+    valid_jpg = world["company"].post(
+        "/industry/profile",
+        data={**profile, "logo": (io.BytesIO(jpg), "logo.jpg")},
+        content_type="multipart/form-data",
+    )
+    assert valid_jpg.status_code == 302
+    logo = make_client(app).get("/industry/company-logo/1")
+    assert logo.status_code == 200
+    assert logo.mimetype == "image/jpeg" and logo.data == jpg
+    logo.close()
+
+    invalid_signature = world["company"].post(
+        "/industry/profile",
+        data={**profile, "logo": (io.BytesIO(b"not an image"), "logo.png")},
+        content_type="multipart/form-data",
+    )
+    invalid_extension = world["company"].post(
+        "/industry/profile",
+        data={**profile, "logo": (io.BytesIO(png), "logo.gif")},
+        content_type="multipart/form-data",
+    )
+    too_large = world["company"].post(
+        "/industry/profile",
+        data={**profile, "logo": (io.BytesIO(png + b"x" * (1024 * 1024)), "large.png")},
+        content_type="multipart/form-data",
+    )
+    assert invalid_signature.status_code == invalid_extension.status_code == too_large.status_code == 400
+    assert b"valid PNG or JPG" in invalid_signature.data
+    assert b"PNG or JPG" in invalid_extension.data
+    assert b"no larger than 1 MB" in too_large.data
+    assert make_client(app).get("/industry/company-logo/999").status_code == 404
+    assert world["student"].post(
+        "/industry/profile", data=profile
+    ).status_code == 403
 
 
 def test_invalid_interview_rejected(world):

@@ -39,7 +39,9 @@ class Config:
 
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", str(INSTANCE_DIR / "uploads"))
     MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2 MB uploads
+    MAX_LOGO_SIZE = 1 * 1024 * 1024
     ALLOWED_RESUME_EXTENSIONS = {"pdf", "doc", "docx"}
+    APPLICANTS_PER_PAGE = 20
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

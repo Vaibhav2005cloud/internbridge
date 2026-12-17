@@ -70,6 +70,8 @@ input[type=checkbox]{width:auto}
 .listing{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.1rem}
 .listing a{text-decoration:none}.listing a:hover{text-decoration:underline}
 .company{color:var(--muted);margin:.1rem 0 .6rem}
+.company-logo{width:2.5rem;height:2.5rem;object-fit:contain;vertical-align:middle;margin-right:.45rem}
+.company-logo-preview{display:block;width:8rem;height:8rem;object-fit:contain;border:1px solid var(--line);padding:.4rem}
 .facts{list-style:none;padding:0;margin:.4rem 0;display:flex;flex-wrap:wrap;gap:.3rem .9rem;font-size:.93rem}
 .deadline{color:var(--amber);font-weight:600;font-size:.9rem;margin:.5rem 0 0}
 .layout{display:grid;grid-template-columns:270px 1fr;gap:1.5rem;align-items:start}

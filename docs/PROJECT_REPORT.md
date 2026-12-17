@@ -20,6 +20,7 @@ interview and communicate.
 | Industry registration and profile | `blueprints/industry.py` `profile` |
 | Post internships with description, requirements, deadlines | `new_internship`, `edit_internship`, `toggle_internship` |
 | Review and selection process | `applicants`, `application_detail`: statuses Applied, Under review, Shortlisted, Interview scheduled, Selected, Not selected, Withdrawn |
+| Employer applicant tools | `applicants` is paginated, `applicants_csv` exports the listing's applicants, and `profile` accepts PNG/JPG logos with signature and size checks |
 | Contact candidates and schedule interviews | `application_detail` interview form notifies the candidate; per-application message thread |
 | Admin panel with secure access | `blueprints/admin.py`, restricted by `role_required("admin")`; admin accounts are created only from the CLI |
 | Monitor activity, review reports, handle disputes | audit log (`/admin/activity`), report queue with resolution notes (`/admin/reports`), user deactivation, listing removal |
@@ -64,7 +65,8 @@ A student may withdraw at any time before a final decision and may re-apply whil
 Automated tests (`python -m pytest`) cover the registration and login flows, e-mail verification and password
 reset, lockout, role boundaries,
 cross-company access attempts, search filters, schema migrations, deadline enforcement, the apply, review,
-interview and notify lifecycle, messaging rate limits, bookmarks, skill matching, report moderation, user deactivation, data export, account deletion
+interview and notify lifecycle, messaging rate limits, bookmarks, skill matching, applicant export and pagination,
+company logo validation, report moderation, user deactivation, data export, account deletion
 (including file removal), XSS escaping and CSRF.
 
 ## 6. Known limitations and future work

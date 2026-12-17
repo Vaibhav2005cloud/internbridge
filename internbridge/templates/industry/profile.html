@@ -2,12 +2,19 @@
 {% block title %}Company profile{% endblock %}
 {% block content %}
 <section class="narrow"><h1>Company profile</h1>
-<form method="post" novalidate>{{ csrf() }}
+<form method="post" enctype="multipart/form-data" novalidate>{{ csrf() }}
   {{ field('Company name', 'company_name', c.company_name, required=True, maxlength=160) }}
   {{ select('Industry sector', 'sector', sectors, c.sector, True, 'Choose a sector') }}
   {{ field('Location', 'location', c.location, required=True, maxlength=120) }}
   {{ field('Website', 'website', c.website, 'url', placeholder='https://example.com', maxlength=200) }}
   {{ area('About the company', 'description', c.description, 6, True, 'Students read this before applying.', 3000) }}
+  <div class="field"><label for="logo">Company logo (PNG or JPG, up to 1 MB)</label>
+    <input id="logo" name="logo" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
+    {% if c.logo_file %}
+      <p class="help">Current logo:</p>
+      <img class="company-logo-preview" src="{{ url_for('industry.company_logo', company_id=c.id) }}" alt="Current company logo">
+    {% endif %}
+  </div>
   <button class="btn" type="submit">Save profile</button>
 </form></section>
 {% endblock %}

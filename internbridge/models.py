@@ -123,6 +123,7 @@ class IndustryProfile(db.Model):
     location = db.Column(db.String(120), default="")
     website = db.Column(db.String(200), default="")
     description = db.Column(db.Text, default="")
+    logo_file = db.Column(db.String(200))
 
     user = db.relationship("User", back_populates="industry")
     internships = db.relationship("Internship", back_populates="company",
