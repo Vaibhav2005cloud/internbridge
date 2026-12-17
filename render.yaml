@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: internbridge-web
+    runtime: docker
+    region: oregon
+    plan: 0.5c-512mb
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: internbridge-postgres
+          property: connectionString
+      - key: INSTANCE_DIR
+        value: /data
+      - key: UPLOAD_FOLDER
+        value: /data/uploads
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: TRUSTED_PROXY_COUNT
+        value: "1"
+      - key: DEMO_AUTO_VERIFY
+        value: "0"
+      - key: RATELIMIT_STORAGE_URI
+        sync: false
+      - key: MAIL_SERVER
+        sync: false
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_USE_TLS
+        value: "1"
+      - key: MAIL_SENDER
+        sync: false
+    # Optional: persistent upload and instance files require a paid web service.
+    # Uncomment to retain files written under /data across restarts and deploys.
+    # disk:
+    #   name: internbridge-data
+    #   mountPath: /data
+    #   sizeGB: 1
+
+databases:
+  - name: internbridge-postgres
+    databaseName: internbridge
+    region: oregon
+    plan: 0.1c-256mb
+    postgresMajorVersion: "18"
+    ipAllowList: []
