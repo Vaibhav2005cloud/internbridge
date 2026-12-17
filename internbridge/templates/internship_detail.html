@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% from "_macros.html" import area, csrf, select, badge %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<article class="detail">
+  <p><a href="{{ url_for('main.internships') }}">All internships</a></p>
+  <h1>{{ item.title }}</h1>
+  <p class="company">{{ item.company.company_name }} &middot; {{ item.company.sector }} &middot; {{ item.company.location }}</p>
+  {% if item.status != 'open' %}<div class="flash info">This listing is {{ item.status }}.</div>{% endif %}
+  <dl class="facts-grid">
+    <div><dt>Location</dt><dd>{{ item.location }} ({{ item.mode|capitalize }})</dd></div>
+    <div><dt>Duration</dt><dd>{{ item.duration_weeks }} weeks</dd></div>
+    <div><dt>Stipend</dt><dd>{% if item.stipend %}&#8377;{{ '{:,}'.format(item.stipend) }} per month{% else %}Unpaid{% endif %}</dd></div>
+    <div><dt>Openings</dt><dd>{{ item.openings }}</dd></div>
+    <div><dt>Apply by</dt><dd>{{ item.deadline.strftime('%d %b %Y') }}</dd></div>
+  </dl>
+  <h2>About the role</h2><p class="prose">{{ item.description }}</p>
+  <h2>Requirements</h2><p class="prose">{{ item.requirements }}</p>
+  <h2>About {{ item.company.company_name }}</h2><p class="prose">{{ item.company.description }}</p>
+  {% if item.company.website %}<p><a href="{{ item.company.website }}" rel="noopener noreferrer nofollow" target="_blank">Company website</a></p>{% endif %}
+
+  <section class="card apply">
+  {% if not current_user.is_authenticated %}
+    <p><a href="{{ url_for('auth.login', next=request.path) }}">Sign in</a> or <a href="{{ url_for('auth.register', role='student') }}">create a student account</a> to apply.</p>
+  {% elif current_user.role == 'student' %}
+    {% if existing and existing.status != 'withdrawn' %}
+      <p>You applied on {{ existing.created_at.strftime('%d %b %Y') }}. Status: {{ badge(existing) }}</p>
+      <a class="btn secondary" href="{{ url_for('student.application_detail', app_id=existing.id) }}">View application</a>
+    {% elif item.accepting %}
+      {% if not current_user.student.is_complete %}<div class="flash info">Complete your profile and upload a resume to apply. <a href="{{ url_for('student.profile') }}">Open profile</a></div>{% endif %}
+      <h2>Apply for this internship</h2>
+      <form method="post" action="{{ url_for('student.apply', internship_id=item.id) }}">{{ csrf() }}
+        {{ area('Cover note', 'cover_note', '', 5, help='Optional. Tell the employer why you are a good fit.', maxlength=2000) }}
+        <button class="btn" type="submit">Submit application</button>
+      </form>
+    {% else %}<p>This internship is no longer accepting applications.</p>{% endif %}
+  {% elif owner %}<a class="btn secondary" href="{{ url_for('industry.applicants', internship_id=item.id) }}">View applicants</a>
+  {% endif %}
+  </section>
+
+  {% if current_user.is_authenticated and not owner %}
+  <details class="report"><summary>Report this listing</summary>
+    <form method="post" action="{{ url_for('main.report') }}">{{ csrf() }}
+      <input type="hidden" name="target_type" value="internship"><input type="hidden" name="target_id" value="{{ item.id }}">
+      {{ select('Reason', 'reason', reasons, required=True) }}
+      {{ area('Details', 'details', '', 3, maxlength=1000) }}
+      <button class="btn secondary small" type="submit">Send report</button>
+    </form></details>
+  {% endif %}
+</article>
+{% endblock %}

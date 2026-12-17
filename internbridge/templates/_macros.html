@@ -1,0 +1,61 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro field(label, name, value='', type='text', required=False, help='', maxlength=None, placeholder='', autocomplete=None) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="req">(required)</span>{% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"
+    {% if required %}required{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+    {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+    {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}>
+  {% if help %}<p class="help">{{ help }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro area(label, name, value='', rows=5, required=False, help='', maxlength=None) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="req">(required)</span>{% endif %}</label>
+  <textarea id="{{ name }}" name="{{ name }}" rows="{{ rows }}" {% if required %}required{% endif %}
+    {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}>{{ value if value is not none else '' }}</textarea>
+  {% if help %}<p class="help">{{ help }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro select(label, name, options, selected='', required=False, blank='') %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="req">(required)</span>{% endif %}</label>
+  <select id="{{ name }}" name="{{ name }}" {% if required %}required{% endif %}>
+    {% if blank %}<option value="">{{ blank }}</option>{% endif %}
+    {% for opt in options %}
+      {% set v = opt[0] if opt is not string else opt %}{% set l = opt[1] if opt is not string else opt %}
+      <option value="{{ v }}" {% if v|string == selected|string %}selected{% endif %}>{{ l }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endmacro %}
+
+{% macro badge(application) %}
+<span class="badge s-{{ application.status }}">{{ application.status_label }}</span>
+{% endmacro %}
+
+{% macro listing(i) %}
+<article class="listing">
+  <h3><a href="{{ url_for('main.internship_detail', internship_id=i.id) }}">{{ i.title }}</a></h3>
+  <p class="company">{{ i.company.company_name }} &middot; {{ i.company.sector }}</p>
+  <ul class="facts">
+    <li>{{ i.location }} ({{ i.mode|capitalize }})</li>
+    <li>{{ i.duration_weeks }} weeks</li>
+    <li>{% if i.stipend %}&#8377;{{ '{:,}'.format(i.stipend) }}/month{% else %}Unpaid{% endif %}</li>
+  </ul>
+  <p class="deadline">Apply by {{ i.deadline.strftime('%d %b %Y') }}</p>
+</article>
+{% endmacro %}
+
+{% macro pager(pagination, args) %}
+{% if pagination.pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+  {% if pagination.has_prev %}<a href="{{ url_for(request.endpoint, page=pagination.prev_num, **args) }}">Previous</a>{% endif %}
+  <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+  {% if pagination.has_next %}<a href="{{ url_for(request.endpoint, page=pagination.next_num, **args) }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

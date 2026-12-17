@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "_macros.html" import area, csrf %}
+{% block title %}Conversation{% endblock %}
+{% block content %}
+<section class="narrow"><p><a href="{{ url_for('main.inbox') }}">All messages</a></p>
+<h1>{{ a.internship.title }}</h1>
+<p class="company">{{ a.internship.company.company_name }} and {{ a.student.full_name }}</p>
+<div class="thread" aria-live="polite">
+{% for m in a.messages %}<div class="msg {{ 'mine' if m.sender_id == current_user.id }}"><p>{{ m.body }}</p><time>{{ m.sender.display_name }} &middot; {{ m.created_at|dt }}</time></div>
+{% else %}<p class="empty">No messages yet. Introduce yourself or ask a question.</p>{% endfor %}</div>
+<form method="post">{{ csrf() }}{{ area('Your message', 'body', '', 3, True, maxlength=2000) }}<button class="btn" type="submit">Send message</button></form></section>
+{% endblock %}

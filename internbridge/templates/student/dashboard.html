@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import badge %}
+{% block title %}My applications{% endblock %}
+{% block content %}
+<h1>My applications</h1>
+{% if not profile.is_complete %}<div class="flash info">Your profile is incomplete. Employers need your details and resume before you can apply. <a href="{{ url_for('student.profile') }}">Complete profile</a></div>{% endif %}
+<ul class="summary">
+  <li><strong>{{ apps|length }}</strong> total</li>
+  <li><strong>{{ counts.get('under_review', 0) + counts.get('applied', 0) }}</strong> awaiting review</li>
+  <li><strong>{{ counts.get('shortlisted', 0) + counts.get('interview', 0) }}</strong> in progress</li>
+  <li><strong>{{ counts.get('selected', 0) }}</strong> selected</li>
+</ul>
+{% if apps %}
+<div class="table-wrap"><table>
+<thead><tr><th>Internship</th><th>Company</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for a in apps %}<tr>
+<td><a href="{{ url_for('main.internship_detail', internship_id=a.internship_id) }}">{{ a.internship.title }}</a></td>
+<td>{{ a.internship.company.company_name }}</td><td>{{ a.created_at.strftime('%d %b %Y') }}</td>
+<td>{{ badge(a) }}</td><td><a href="{{ url_for('student.application_detail', app_id=a.id) }}">Details</a></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">You have not applied to anything yet. <a href="{{ url_for('main.internships') }}">Browse internships</a> and apply in one step.</p>{% endif %}
+{% endblock %}

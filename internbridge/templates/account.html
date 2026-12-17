@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import field, csrf %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<section class="narrow"><h1>Your account</h1>
+<p>Signed in as <strong>{{ current_user.email }}</strong> ({{ current_user.role }}).</p>
+<div class="card"><h2>Download your data</h2><p>Get a copy of the personal data we hold about you.</p>
+<a class="btn secondary" href="{{ url_for('main.export_data') }}">Download my data (JSON)</a></div>
+{% if current_user.role != 'admin' %}
+<div class="card danger"><h2>Delete your account</h2>
+<p>This permanently removes your profile, resume, applications and messages. It cannot be undone.</p>
+<form method="post" action="{{ url_for('main.delete_account') }}">{{ csrf() }}
+  {{ field('Confirm with your password', 'password', '', 'password', True, autocomplete='current-password') }}
+  <button class="btn danger-btn" type="submit">Delete my account permanently</button></form></div>
+{% endif %}</section>
+{% endblock %}

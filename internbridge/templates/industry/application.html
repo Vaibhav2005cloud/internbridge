@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, field, area, select, csrf %}
+{% block title %}Review application{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('industry.applicants', internship_id=a.internship_id) }}">All applicants</a></p>
+<h1>{{ a.student.full_name }}</h1>
+<p class="company">Applied for {{ a.internship.title }} on {{ a.created_at.strftime('%d %b %Y') }} &middot; {{ badge(a) }}</p>
+<div class="layout wide-right">
+<section>
+  <dl class="facts-grid">
+    <div><dt>E-mail</dt><dd>{{ a.student.user.email }}</dd></div>
+    <div><dt>Phone</dt><dd>{{ a.student.phone or 'Not provided' }}</dd></div>
+    <div><dt>College</dt><dd>{{ a.student.college }}</dd></div>
+    <div><dt>Degree</dt><dd>{{ a.student.degree }}{% if a.student.graduation_year %} ({{ a.student.graduation_year }}){% endif %}</dd></div>
+    <div><dt>Location</dt><dd>{{ a.student.location }}</dd></div>
+    <div><dt>Skills</dt><dd>{{ a.student.skill_list|join(', ') or 'Not listed' }}</dd></div>
+  </dl>
+  {% if a.student.bio %}<h2>About</h2><p class="prose">{{ a.student.bio }}</p>{% endif %}
+  <h2>Cover note</h2><p class="prose">{{ a.cover_note or 'No cover note provided.' }}</p>
+  <p><a class="btn secondary" href="{{ url_for('industry.candidate_resume', app_id=a.id) }}">Download resume</a>
+  <a class="btn" href="{{ url_for('main.thread', app_id=a.id) }}">Message candidate</a></p>
+  {% if a.status == 'interview' and a.interview_at %}<div class="card"><h2>Interview scheduled</h2>
+    <p>{{ a.interview_at|dt('%A, %d %b %Y at %H:%M') }} ({{ a.interview_mode }}): {{ a.interview_where }}</p></div>{% endif %}
+</section>
+<aside>
+  {% if a.status == 'withdrawn' %}<div class="flash info">The candidate withdrew this application.</div>{% else %}
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="status">
+    <h2>Update status</h2>
+    <div class="field"><label for="status">Status</label><select id="status" name="status">
+      {% for s in settable %}<option value="{{ s }}" {{ 'selected' if a.status == s }}>{{ labels[s] }}</option>{% endfor %}</select></div>
+    <button class="btn" type="submit">Update and notify</button></form>
+  <form class="card" method="post">{{ csrf() }}<input type="hidden" name="action" value="interview">
+    <h2>Schedule interview</h2>
+    {{ field('Date and time', 'interview_at', '', 'datetime-local', True) }}
+    {{ select('Mode', 'interview_mode', [('online','Online'),('in-person','In person')], '', True) }}
+    {{ field('Meeting link or address', 'interview_where', '', required=True, maxlength=300) }}
+    {{ area('Note for the candidate', 'interview_note', '', 3, maxlength=1000) }}
+    <button class="btn" type="submit">Send invitation</button></form>
+  {% endif %}
+</aside></div>
+{% endblock %}

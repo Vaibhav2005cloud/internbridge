@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import field, area, select, csrf %}
+{% block title %}{{ 'Edit' if editing else 'Post' }} internship{% endblock %}
+{% block content %}
+<section class="narrow"><h1>{{ 'Edit internship' if editing else 'Post an internship' }}</h1>
+<form method="post" novalidate>{{ csrf() }}
+  {{ field('Title', 'title', item.get('title'), required=True, maxlength=160) }}
+  {{ area('Description', 'description', item.get('description'), 6, True, maxlength=5000) }}
+  {{ area('Requirements', 'requirements', item.get('requirements'), 4, True, 'Skills, qualifications and eligibility.', 3000) }}
+  {{ field('Location', 'location', item.get('location'), required=True, maxlength=120) }}
+  {{ select('Work mode', 'mode', [('onsite','On-site'),('remote','Remote'),('hybrid','Hybrid')], item.get('mode', 'onsite'), True) }}
+  {{ field('Duration (weeks)', 'duration_weeks', item.get('duration_weeks'), 'number', True) }}
+  {{ field('Monthly stipend (INR)', 'stipend', item.get('stipend', 0), 'number', help='Enter 0 for an unpaid internship.') }}
+  {{ field('Openings', 'openings', item.get('openings', 1), 'number', True) }}
+  {{ field('Application deadline', 'deadline', item.get('deadline'), 'date', True) }}
+  <button class="btn" type="submit">{{ 'Save changes' if editing else 'Publish internship' }}</button>
+</form></section>
+{% endblock %}

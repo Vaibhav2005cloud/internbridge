@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_macros.html" import field, csrf %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="narrow card"><h1>Create your account</h1>
+<div class="tabs" role="tablist">
+  <a class="{{ 'on' if role == 'student' }}" href="{{ url_for('auth.register', role='student') }}">I am a student</a>
+  <a class="{{ 'on' if role == 'industry' }}" href="{{ url_for('auth.register', role='industry') }}">I am an employer</a>
+</div>
+<form method="post" novalidate>{{ csrf() }}
+  <input type="hidden" name="role" value="{{ role }}">
+  {{ field('Full name' if role == 'student' else 'Company name', 'name', name, required=True, maxlength=160) }}
+  {{ field('E-mail', 'email', email, 'email', True, autocomplete='username') }}
+  {{ field('Password', 'password', '', 'password', True, 'At least 8 characters, with a letter and a number.', autocomplete='new-password') }}
+  {{ field('Confirm password', 'confirm', '', 'password', True, autocomplete='new-password') }}
+  <div class="check"><input id="consent" name="consent" type="checkbox" value="1" required>
+    <label for="consent">I have read the <a href="{{ url_for('main.privacy') }}">Privacy Notice</a> and agree to the processing of my data.</label></div>
+  <button class="btn" type="submit">Create account</button>
+</form>
+<p class="muted">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p></section>
+{% endblock %}

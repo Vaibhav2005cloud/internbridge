@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<section class="narrow"><div class="row-between"><h1>Notifications</h1>
+{% if unread_count %}<form method="post" action="{{ url_for('main.mark_notifications_read') }}">{{ csrf() }}<button class="btn secondary small">Mark all as read</button></form>{% endif %}</div>
+{% if items %}<ul class="feed">{% for n in items %}
+<li class="{{ '' if n.is_read else 'unread' }}">{% if n.link %}<a href="{{ n.link }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}
+<time>{{ n.created_at|dt }}</time></li>{% endfor %}</ul>
+{% else %}<p class="empty">You have no notifications. Updates about applications and messages will appear here.</p>{% endif %}</section>
+{% endblock %}

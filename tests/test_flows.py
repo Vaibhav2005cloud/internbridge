@@ -1,0 +1,140 @@
+import io
+from datetime import date, timedelta
+
+from internbridge.extensions import db
+from internbridge.models import Application, Internship, Notification
+from .conftest import PDF, complete_student, login, make_client, post_listing, register
+
+
+def test_public_browse_and_filters(world, client):
+    post_listing(world["company"], title="Remote UI Intern", mode="remote", stipend="0", duration_weeks="20",
+                 location="Remote")
+    assert b"Data Analyst Intern" in client.get("/internships").data
+    r = client.get("/internships?mode=remote")
+    assert b"Remote UI Intern" in r.data and b"Data Analyst Intern" not in r.data
+    assert b"Remote UI Intern" not in client.get("/internships?paid=yes").data
+    assert b"Remote UI Intern" in client.get("/internships?min_weeks=15").data
+    assert b"Data Analyst Intern" in client.get("/internships?q=analyst&location=chen").data
+    assert b"No internships match" in client.get("/internships?q=zzzz").data
+
+
+def test_apply_and_track(app, world):
+    student = world["student"]
+    r = student.post("/student/apply/1", data={"cover_note": "Please consider me"}, follow_redirects=True)
+    assert b"Application submitted" in r.data and b"Data Analyst Intern" in r.data
+    again = student.post("/student/apply/1", follow_redirects=True)
+    assert b"already applied" in again.data
+    with app.app_context():
+        assert Application.query.count() == 1
+        assert Notification.query.filter(Notification.message.like("New application%")).count() == 1
+
+
+def test_apply_requires_complete_profile(app):
+    company, student = make_client(app), make_client(app)
+    register(company, "industry", "h@x.example", "X Corp")
+    from .conftest import complete_company
+    complete_company(company)
+    post_listing(company)
+    register(student, "student", "s@x.example", "Sam")
+    r = student.post("/student/apply/1", follow_redirects=True)
+    assert b"Complete your profile" in r.data
+
+
+def test_cannot_apply_after_deadline_or_close(app, world):
+    with app.app_context():
+        item = db.session.get(Internship, 1)
+        item.deadline = date.today() - timedelta(days=1)
+        db.session.commit()
+    r = world["student"].post("/student/apply/1", follow_redirects=True)
+    assert b"no longer accepting" in r.data
+    assert b"Data Analyst Intern" not in make_client(app).get("/internships").data
+
+
+def test_industry_review_status_and_interview(app, world):
+    world["student"].post("/student/apply/1", data={"cover_note": "Hi"})
+    company = world["company"]
+    assert b"Asha Rao" in company.get("/industry/internships/1/applicants").data
+    resume = company.get("/industry/applications/1/resume")
+    assert resume.data.startswith(b"%PDF")
+    resume.close()
+    r = company.post("/industry/applications/1", data={"action": "status", "status": "shortlisted"},
+                     follow_redirects=True)
+    assert b"candidate was notified" in r.data
+    r = company.post("/industry/applications/1", data={
+        "action": "interview", "interview_at": "2030-01-15T10:30", "interview_mode": "online",
+        "interview_where": "https://meet.example/abc"}, follow_redirects=True)
+    assert b"Interview scheduled" in r.data
+    page = world["student"].get("/student/applications/1").data
+    assert b"Interview details" in page and b"meet.example" in page
+    with app.app_context():
+        assert Application.query.one().status == "interview"
+        assert Notification.query.filter(Notification.message.like("%interview%")).count() == 1
+    assert b"Interview scheduled" in world["student"].get("/student/dashboard").data
+    # e-mail outbox receives the notification text
+    with open(app.config["OUTBOX_FILE"], encoding="utf-8") as outbox:
+        assert "Interview invitation" in outbox.read()
+
+
+def test_invalid_interview_rejected(world):
+    world["student"].post("/student/apply/1")
+    r = world["company"].post("/industry/applications/1", data={"action": "interview"}, follow_redirects=True)
+    assert b"Enter the interview date" in r.data
+
+
+def test_companies_cannot_see_each_others_data(app, world):
+    world["student"].post("/student/apply/1")
+    other = make_client(app)
+    register(other, "industry", "o@x.example", "Other Co")
+    assert other.get("/industry/applications/1").status_code == 404
+    assert other.get("/industry/applications/1/resume").status_code == 404
+    assert other.get("/industry/internships/1/applicants").status_code == 404
+    assert other.get("/applications/1/messages").status_code == 404
+
+
+def test_withdraw_and_reapply(app, world):
+    s = world["student"]
+    s.post("/student/apply/1")
+    assert b"Application withdrawn" in s.post("/student/applications/1/withdraw", follow_redirects=True).data
+    assert b"Application submitted" in s.post("/student/apply/1", follow_redirects=True).data
+
+
+def test_messaging(app, world):
+    world["student"].post("/student/apply/1")
+    world["student"].post("/applications/1/messages", data={"body": "Hello team"})
+    world["company"].post("/applications/1/messages", data={"body": "Hello Asha"})
+    assert b"Hello Asha" in world["student"].get("/applications/1/messages").data
+    assert b"Asha Rao: Data Analyst Intern" in world["company"].get("/messages").data
+    with app.app_context():
+        assert Notification.query.filter(Notification.message.like("New message%")).count() == 2
+    assert b"Write a message" in world["student"].post("/applications/1/messages", data={"body": " "},
+                                                       follow_redirects=True).data
+
+
+def test_resume_validation(app):
+    c = make_client(app)
+    register(c, "student", "s@x.example", "Sam")
+    bad_ext = c.post("/student/profile", data={"full_name": "Sam", "resume": (io.BytesIO(b"x"), "a.exe")},
+                     content_type="multipart/form-data")
+    assert bad_ext.status_code == 400
+    fake_pdf = c.post("/student/profile", data={"full_name": "Sam", "resume": (io.BytesIO(b"not a pdf"), "a.pdf")},
+                      content_type="multipart/form-data")
+    assert fake_pdf.status_code == 400 and b"valid PDF" in fake_pdf.data
+
+
+def test_listing_validation_and_edit(app, world):
+    r = post_listing(world["company"], duration_weeks="0", deadline="bad")
+    assert b"Duration must be" in r.data and b"valid application deadline" in r.data
+    assert b"value=\"Data Analyst Intern\"" in world["company"].get("/industry/internships/1/edit").data
+    world["company"].post("/industry/internships/1/edit", data={
+        "title": "Senior Analyst Intern", "description": "d", "requirements": "r", "location": "Pune",
+        "mode": "remote", "duration_weeks": "6", "stipend": "0", "openings": "1",
+        "deadline": (date.today() + timedelta(days=9)).isoformat()})
+    assert b"Senior Analyst Intern" in make_client(app).get("/internships/1").data
+    world["company"].post("/industry/internships/1/toggle")
+    assert b"Senior Analyst Intern" not in make_client(app).get("/internships").data
+
+
+def test_xss_is_escaped(app, world):
+    post_listing(world["company"], title="<script>alert(1)</script>")
+    page = make_client(app).get("/internships").data
+    assert b"<script>alert(1)</script>" not in page and b"&lt;script&gt;" in page

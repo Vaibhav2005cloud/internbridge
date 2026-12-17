@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_macros.html" import field, area, csrf %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<section class="narrow"><h1>My profile</h1>
+<form method="post" enctype="multipart/form-data" novalidate>{{ csrf() }}
+  {{ field('Full name', 'full_name', p.full_name, required=True, maxlength=120) }}
+  {{ field('Phone', 'phone', p.phone, 'tel', maxlength=20) }}
+  {{ field('College or university', 'college', p.college, required=True, maxlength=160) }}
+  {{ field('Degree and branch', 'degree', p.degree, required=True, maxlength=120) }}
+  {{ field('Graduation year', 'graduation_year', p.graduation_year, 'number') }}
+  {{ field('Location', 'location', p.location, required=True, maxlength=120) }}
+  {{ field('Skills', 'skills', p.skills, help='Separate skills with commas, for example: Python, SQL, Java.', maxlength=400) }}
+  {{ area('About you', 'bio', p.bio, 5, maxlength=2000) }}
+  <div class="field"><label for="resume">Resume (PDF, DOC or DOCX, up to 2 MB)</label>
+    <input id="resume" name="resume" type="file" accept=".pdf,.doc,.docx">
+    {% if p.resume_file %}<p class="help">Current file: <a href="{{ url_for('student.my_resume') }}">{{ p.resume_original }}</a>. Uploading a new file replaces it.</p>
+    {% else %}<p class="help">A resume is required before you can apply.</p>{% endif %}</div>
+  <button class="btn" type="submit">Save profile</button>
+</form></section>
+{% endblock %}

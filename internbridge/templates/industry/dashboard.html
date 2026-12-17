@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My postings{% endblock %}
+{% block content %}
+<div class="row-between"><h1>My postings</h1><a class="btn" href="{{ url_for('industry.new_internship') }}">Post an internship</a></div>
+{% if not company.is_complete %}<div class="flash info">Complete your company profile before posting. <a href="{{ url_for('industry.profile') }}">Open profile</a></div>{% endif %}
+<p class="muted">{{ listings|length }} listings, {{ total_apps }} applications received.</p>
+{% if listings %}
+<div class="table-wrap"><table>
+<thead><tr><th>Title</th><th>Deadline</th><th>Status</th><th>Applicants</th><th></th></tr></thead>
+<tbody>{% for i in listings %}<tr>
+<td><a href="{{ url_for('main.internship_detail', internship_id=i.id) }}">{{ i.title }}</a></td>
+<td>{{ i.deadline.strftime('%d %b %Y') }}</td>
+<td>{{ 'Open' if i.accepting else ('Expired' if i.status == 'open' else 'Closed') }}</td>
+<td><a href="{{ url_for('industry.applicants', internship_id=i.id) }}">{{ i.applications|length }}</a></td>
+<td class="actions"><a href="{{ url_for('industry.edit_internship', internship_id=i.id) }}">Edit</a>
+<form method="post" action="{{ url_for('industry.toggle_internship', internship_id=i.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link" type="submit">{{ 'Close' if i.status == 'open' else 'Reopen' }}</button></form></td></tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="empty">You have not posted any internships. Publish your first listing to start receiving applications.</p>{% endif %}
+{% endblock %}

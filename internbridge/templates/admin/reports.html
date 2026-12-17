@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.dashboard') }}">Admin home</a></p><h1>Reported content</h1>
+<nav class="subnav"><a href="{{ url_for('admin.reports', status='open') }}">Open</a><a href="{{ url_for('admin.reports', status='resolved') }}">Resolved</a><a href="{{ url_for('admin.reports', status='dismissed') }}">Dismissed</a></nav>
+{% for r, label in rows %}<article class="card"><h2>{{ r.reason }}</h2>
+<p><strong>{{ r.target_type|capitalize }}:</strong> {{ label }} &middot; reported by {{ r.reporter.email }} on {{ r.created_at|dt }}</p>
+{% if r.details %}<p class="prose">{{ r.details }}</p>{% endif %}
+{% if r.status == 'open' %}<form method="post" action="{{ url_for('admin.resolve_report', report_id=r.id) }}">{{ csrf() }}
+<div class="field"><label for="note{{ r.id }}">Resolution note</label><textarea id="note{{ r.id }}" name="note" rows="2" maxlength="1000"></textarea></div>
+<button class="btn small" name="decision" value="resolved" type="submit">Mark resolved</button>
+<button class="btn secondary small" name="decision" value="dismissed" type="submit">Dismiss</button></form>
+{% else %}<p>Status: {{ r.status }}{% if r.resolution_note %}. {{ r.resolution_note }}{% endif %}</p>{% endif %}</article>
+{% else %}<p class="empty">No {{ status }} reports.</p>{% endfor %}
+{% endblock %}

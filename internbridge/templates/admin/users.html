@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import pager, csrf %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.dashboard') }}">Admin home</a></p><h1>Users</h1>
+<form method="get" class="inline-filter"><label for="q">E-mail</label><input id="q" name="q" value="{{ q }}">
+<label for="role">Role</label><select id="role" name="role"><option value="">All</option>
+{% for r in ['student','industry','admin'] %}<option value="{{ r }}" {{ 'selected' if role == r }}>{{ r|capitalize }}</option>{% endfor %}</select>
+<button class="btn secondary small" type="submit">Filter</button></form>
+<div class="table-wrap"><table><thead><tr><th>E-mail</th><th>Role</th><th>Joined</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead><tbody>
+{% for u in pagination.items %}<tr><td>{{ u.email }}</td><td>{{ u.role }}</td><td>{{ u.created_at.strftime('%d %b %Y') }}</td>
+<td>{{ u.last_login_at|dt if u.last_login_at else 'Never' }}</td><td>{{ 'Active' if u.is_active_account else 'Deactivated' }}</td>
+<td>{% if u.id != current_user.id %}<form method="post" action="{{ url_for('admin.toggle_user', user_id=u.id) }}" class="inline">{{ csrf() }}<button class="link" type="submit">{{ 'Deactivate' if u.is_active_account else 'Reactivate' }}</button></form>{% endif %}</td></tr>
+{% endfor %}</tbody></table></div>
+{{ pager(pagination, {'q': q, 'role': role}) }}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import listing, select, pager %}
+{% block title %}Internships{% endblock %}
+{% block content %}
+<h1>Internships</h1>
+<div class="layout">
+<form class="filters card" method="get" aria-label="Filter internships">
+  <div class="field"><label for="q">Keyword</label><input id="q" name="q" value="{{ args.get('q','') }}" maxlength="80"></div>
+  <div class="field"><label for="location">Location</label><input id="location" name="location" value="{{ args.get('location','') }}" maxlength="80"></div>
+  {{ select('Industry', 'sector', sectors, args.get('sector',''), blank='Any industry') }}
+  {{ select('Work mode', 'mode', modes, args.get('mode',''), blank='Any mode') }}
+  <div class="two">
+    <div class="field"><label for="min_weeks">Min weeks</label><input id="min_weeks" name="min_weeks" type="number" min="1" max="52" value="{{ args.get('min_weeks','') }}"></div>
+    <div class="field"><label for="max_weeks">Max weeks</label><input id="max_weeks" name="max_weeks" type="number" min="1" max="52" value="{{ args.get('max_weeks','') }}"></div>
+  </div>
+  {{ select('Stipend', 'paid', [('yes','Paid only'),('no','Unpaid only')], args.get('paid',''), blank='Paid or unpaid') }}
+  {{ select('Sort by', 'sort', [('newest','Newest'),('deadline','Closing soonest'),('stipend','Highest stipend')], args.get('sort','newest')) }}
+  <button class="btn" type="submit">Apply filters</button>
+  <a class="reset" href="{{ url_for('main.internships') }}">Clear filters</a>
+</form>
+<section>
+  <p class="muted">{{ pagination.total }} internship{{ '' if pagination.total == 1 else 's' }} found</p>
+  {% if pagination.items %}<div class="grid two-col">{% for i in pagination.items %}{{ listing(i) }}{% endfor %}</div>
+  {% else %}<p class="empty">No internships match these filters. Try removing a filter or searching a broader location.</p>{% endif %}
+  {{ pager(pagination, keep) }}
+</section></div>
+{% endblock %}

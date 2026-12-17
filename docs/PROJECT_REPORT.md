@@ -1,0 +1,66 @@
+# InternBridge: Project Report
+
+## 1. Purpose
+InternBridge is a web platform that connects students seeking internships with industries offering them.
+It replaces scattered e-mail and spreadsheet processes with one place to publish openings, apply, review,
+interview and communicate.
+
+## 2. Requirements and where they are implemented
+
+| Requirement | Implementation |
+|---|---|
+| Registration and authentication for students and industries | `blueprints/auth.py`; role chosen at sign-up; hashed passwords; lockout; session cookie hardening |
+| Student profile and resume upload | `blueprints/student.py` `profile`; `utils.save_resume` validates extension, size (2 MB) and file signature |
+| Search and browse internships | `blueprints/main.py` `internships`; paginated |
+| Filters: location, industry, duration, other criteria | keyword, location, industry sector, work mode, min/max weeks, paid/unpaid, sort order |
+| Apply directly | `student.apply`; requires complete profile, open listing and future deadline; one application per student per listing |
+| Application dashboard and status notifications | `student.dashboard`, `student.application_detail`, in-app notifications and e-mail |
+| Industry registration and profile | `blueprints/industry.py` `profile` |
+| Post internships with description, requirements, deadlines | `new_internship`, `edit_internship`, `toggle_internship` |
+| Review and selection process | `applicants`, `application_detail`: statuses Applied, Under review, Shortlisted, Interview scheduled, Selected, Not selected, Withdrawn |
+| Contact candidates and schedule interviews | `application_detail` interview form notifies the candidate; per-application message thread |
+| Admin panel with secure access | `blueprints/admin.py`, restricted by `role_required("admin")`; admin accounts are created only from the CLI |
+| Monitor activity, review reports, handle disputes | audit log (`/admin/activity`), report queue with resolution notes (`/admin/reports`), user deactivation, listing removal |
+| E-mail notifications | `services.send_email` (SMTP, or `instance/outbox.log` when SMTP is not configured) |
+| In-app messaging | `main.thread`, `main.inbox`; visible only to the two parties |
+| Responsive, intuitive UI | custom CSS, mobile breakpoints, keyboard and reduced-motion support |
+| Secure authentication and encryption | Werkzeug salted hashing; HTTPS via reverse proxy with `SESSION_COOKIE_SECURE=1` |
+| GDPR / CCPA compliance | consent at registration, privacy notice, data export, account erasure, data minimisation, activity logs detached on deletion |
+
+## 3. Architecture
+A Flask application factory registers five blueprints (main, auth, student, industry, admin). SQLAlchemy models
+sit behind a thin service layer for notifications, e-mail and audit logging. Templates are server-rendered
+Jinja2 pages; there is no client-side JavaScript, which keeps the content-security policy strict
+(`script-src 'self'`, no inline code).
+
+### Data model
+- `User` (role: student, industry, admin) has one `StudentProfile` or one `IndustryProfile`.
+- `IndustryProfile` has many `Internship`; `Internship` has many `Application`; `StudentProfile` has many `Application`.
+- `Application` (unique per internship and student) has many `Message`.
+- `Notification` belongs to a user. `Report` records user reports. `AuditLog` records activity.
+- Deleting a user cascades to the profile, internships, applications, messages and notifications.
+
+### Application status flow
+Applied -> Under review -> Shortlisted -> Interview scheduled -> Selected or Not selected.
+A student may withdraw at any time before a final decision and may re-apply while the listing is open.
+
+## 4. Security controls
+- Authentication: salted password hashes, password policy, lockout after 5 failures for 15 minutes, generic error messages, deactivated accounts cannot sign in.
+- Authorisation: every route checks role; every object lookup checks ownership (404 on foreign objects so existence is not leaked).
+- CSRF tokens on all state-changing requests; logout is POST-only.
+- Headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy.
+- Input handling: server-side validation and length limits; Jinja auto-escaping; ORM parameterised queries.
+- Uploads: allow-list of extensions, magic-byte check, random stored filename, size cap, downloads only through authorised routes as attachments.
+- Open-redirect protection on the `next` parameter.
+
+## 5. Testing
+29 automated tests (`python -m pytest`) cover the registration and login flows, lockout, role boundaries, cross-company access
+attempts, search filters, deadline enforcement, the apply, review, interview and notify lifecycle, messaging,
+report moderation, user deactivation, data export, account deletion (including file removal), XSS escaping and CSRF.
+
+## 6. Known limitations and future work
+- E-mail is sent synchronously; a job queue (Celery or RQ) would suit high volume.
+- Login throttling is per account; per-IP rate limiting (for example Flask-Limiter with Redis) should be added at scale.
+- Password reset by e-mail and e-mail address verification are not included yet.
+- SQLite is the default; use PostgreSQL for concurrent production load. Schema migrations (Alembic) would be the next step once the schema changes in production.
+- Resume files are stored on local disk; object storage with virus scanning is recommended for production.

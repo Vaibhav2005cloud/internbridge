@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_macros.html" import listing, select %}
+{% block title %}Find your internship{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Find an internship that fits your skills.</h1>
+  <p class="lead">Browse openings from verified employers, apply with your resume, and follow every decision in one place.</p>
+  <form class="search" method="get" action="{{ url_for('main.internships') }}" role="search">
+    <label class="sr" for="q">Search internships</label>
+    <input id="q" name="q" type="search" placeholder="Role, skill or company">
+    <label class="sr" for="loc">Location</label>
+    <input id="loc" name="location" type="search" placeholder="Location">
+    <button class="btn" type="submit">Search internships</button>
+  </form>
+  <p class="stats">{{ stats.internships }} open internships from {{ stats.companies }} employers. {{ stats.students }} students registered.</p>
+</section>
+<section>
+  <div class="row-between"><h2>Latest openings</h2><a href="{{ url_for('main.internships') }}">See all internships</a></div>
+  {% if latest %}<div class="grid">{% for i in latest %}{{ listing(i) }}{% endfor %}</div>
+  {% else %}<p class="empty">No internships are open right now. Employers can <a href="{{ url_for('auth.register', role='industry') }}">post the first one</a>.</p>{% endif %}
+</section>
+<section class="split">
+  <div><h2>For students</h2><p>Create a profile, upload your resume once, and apply in a click. You get a notification whenever an employer updates your application.</p>
+  <a class="btn" href="{{ url_for('auth.register', role='student') }}">Create a student account</a></div>
+  <div><h2>For employers</h2><p>Post internships, review applicants, schedule interviews and message candidates without leaving the platform.</p>
+  <a class="btn secondary" href="{{ url_for('auth.register', role='industry') }}">Create an employer account</a></div>
+</section>
+{% endblock %}

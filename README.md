@@ -1,0 +1,95 @@
+# InternBridge
+
+A web application that connects students looking for internships with industries that offer them.
+Students build a profile, search and filter openings, and apply with a resume. Employers post internships,
+review applicants, schedule interviews and message candidates. Administrators moderate the platform.
+
+[![CI](https://github.com/<your-username>/internbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-username>/internbridge/actions)
+
+## Features
+
+| Area | What it does |
+|------|--------------|
+| Accounts | Separate student and employer registration, salted password hashing, sign-in lockout after 5 failed attempts, 8-hour sessions |
+| Students | Profile with resume upload (PDF/DOC/DOCX, signature-checked), search, filters (keyword, location, industry, work mode, duration, paid/unpaid), one-click apply, application dashboard, withdraw and re-apply |
+| Employers | Company profile, post/edit/close internships with requirements and deadlines, applicant list with status filter, resume download, status updates, interview scheduling |
+| Notifications | In-app notifications plus e-mail for new applications, status changes, interview invitations and messages (SMTP, or a local outbox log when SMTP is not configured) |
+| Messaging | Private thread per application between the student and the employer |
+| Admin panel | Platform statistics, user search and (de)activation, listing moderation, report queue with resolution notes, searchable activity log |
+| Privacy | Privacy notice, explicit consent at registration, JSON data export, permanent account deletion that also removes the stored resume |
+| Security | CSRF protection on every form, CSP and other security headers, output escaping, role and ownership checks on every route, upload validation, safe redirects |
+| UX | Responsive layout, keyboard focus styles, skip link, reduced-motion support, no external fonts or CDNs |
+
+## Tech stack
+
+Python 3.10+, Flask 3, Flask-SQLAlchemy, Flask-Login, Flask-WTF (CSRF), SQLite by default (any SQLAlchemy
+database via `DATABASE_URL`), Jinja2 templates, hand-written CSS, pytest, Gunicorn, Docker.
+
+## Quick start
+
+```bash
+git clone https://github.com/<your-username>/internbridge.git
+cd internbridge
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+flask --app wsgi seed-demo        # optional demo data
+python run.py                     # http://127.0.0.1:5000
+```
+
+Demo accounts (password `Demo@12345`): `admin@internbridge.example`, `student@internbridge.example`,
+`hr@nimbusworks.example`. The student needs a resume uploaded on the profile page before applying.
+
+Create your own administrator:
+
+```bash
+flask --app wsgi create-admin
+```
+
+## Configuration
+
+Environment variables (see `.env.example`): `SECRET_KEY`, `DATABASE_URL`, `SESSION_COOKIE_SECURE`,
+`MAIL_SERVER`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_USE_TLS`, `MAIL_SENDER`,
+`INSTANCE_DIR`, `UPLOAD_FOLDER`. If `SECRET_KEY` is not set, a random key is generated once and stored in
+`instance/secret_key`, so sessions survive restarts.
+
+## Running tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The suite (29 tests) covers authentication, authorisation boundaries, search filters, the full application
+lifecycle, messaging, moderation, validation, XSS escaping, CSRF, data export and account deletion.
+
+## Deployment
+
+```bash
+docker build -t internbridge .
+docker run -p 8000:8000 -e SECRET_KEY=... -e SESSION_COOKIE_SECURE=1 -v internbridge-data:/data internbridge
+```
+
+Serve behind an HTTPS reverse proxy. For production traffic use PostgreSQL via `DATABASE_URL`.
+
+## Project layout
+
+```
+internbridge/
+  __init__.py        application factory, security headers, CLI commands
+  config.py          configuration
+  models.py          SQLAlchemy models
+  services.py        notifications, e-mail, audit log
+  utils.py           validation, access control, resume storage
+  seed.py            demo data
+  blueprints/        auth, student, industry, admin, main (public, messaging, privacy)
+  templates/         Jinja2 templates
+  static/css/        stylesheet
+tests/               pytest suite
+docs/                architecture and project report
+```
+
+More detail: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

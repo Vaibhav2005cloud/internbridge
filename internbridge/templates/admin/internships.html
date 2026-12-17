@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% from "_macros.html" import csrf %}
+{% block title %}Moderate internships{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('admin.dashboard') }}">Admin home</a></p><h1>Internships</h1>
+<nav class="subnav"><a href="{{ url_for('admin.internships') }}">All</a><a href="{{ url_for('admin.internships', status='open') }}">Open</a><a href="{{ url_for('admin.internships', status='closed') }}">Closed</a><a href="{{ url_for('admin.internships', status='removed') }}">Removed</a></nav>
+<div class="table-wrap"><table><thead><tr><th>Title</th><th>Company</th><th>Status</th><th>Posted</th><th></th></tr></thead><tbody>
+{% for i in items %}<tr><td><a href="{{ url_for('main.internship_detail', internship_id=i.id) }}">{{ i.title }}</a></td><td>{{ i.company.company_name }}</td><td>{{ i.status }}</td><td>{{ i.created_at.strftime('%d %b %Y') }}</td>
+<td>{% if i.status != 'removed' %}<form method="post" action="{{ url_for('admin.moderate_internship', internship_id=i.id) }}" class="inline">{{ csrf() }}<input type="hidden" name="action" value="remove"><button class="link" type="submit">Remove listing</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">No internships found.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

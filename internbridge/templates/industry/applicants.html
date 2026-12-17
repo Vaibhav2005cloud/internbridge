@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_macros.html" import badge %}
+{% block title %}Applicants{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('industry.dashboard') }}">All postings</a></p>
+<h1>Applicants for {{ item.title }}</h1>
+<form method="get" class="inline-filter"><label for="status">Show</label>
+<select id="status" name="status"><option value="">All statuses</option>
+{% for key in ['applied','under_review','shortlisted','interview','selected','rejected','withdrawn'] %}<option value="{{ key }}" {{ 'selected' if status == key }}>{{ key.replace('_',' ')|capitalize }}</option>{% endfor %}
+</select> <button class="btn secondary small" type="submit">Filter</button></form>
+{% if apps %}
+<div class="table-wrap"><table><thead><tr><th>Candidate</th><th>College</th><th>Skills</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for a in apps %}<tr><td>{{ a.student.full_name }}</td><td>{{ a.student.college }}</td>
+<td>{{ a.student.skill_list[:4]|join(', ') }}</td><td>{{ a.created_at.strftime('%d %b %Y') }}</td><td>{{ badge(a) }}</td>
+<td><a href="{{ url_for('industry.application_detail', app_id=a.id) }}">Review</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="empty">No applications{{ ' with this status' if status }} yet.</p>{% endif %}
+{% endblock %}

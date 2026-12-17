@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% from "_macros.html" import badge, csrf %}
+{% block title %}Application{% endblock %}
+{% block content %}
+<section class="narrow"><p><a href="{{ url_for('student.dashboard') }}">All applications</a></p>
+<h1>{{ a.internship.title }}</h1>
+<p class="company">{{ a.internship.company.company_name }} &middot; applied {{ a.created_at.strftime('%d %b %Y') }}</p>
+<p>Status: {{ badge(a) }} <span class="muted">last updated {{ a.updated_at|dt }}</span></p>
+{% if a.status == 'interview' and a.interview_at %}
+<div class="card"><h2>Interview details</h2>
+<p><strong>{{ a.interview_at|dt('%A, %d %b %Y at %H:%M') }}</strong> ({{ a.interview_mode }})</p>
+<p>{{ a.interview_where }}</p>{% if a.interview_note %}<p>{{ a.interview_note }}</p>{% endif %}</div>{% endif %}
+{% if a.cover_note %}<h2>Your cover note</h2><p class="prose">{{ a.cover_note }}</p>{% endif %}
+<p><a class="btn" href="{{ url_for('main.thread', app_id=a.id) }}">Message the employer</a></p>
+{% if a.status not in ('selected','rejected','withdrawn') %}
+<form method="post" action="{{ url_for('student.withdraw', app_id=a.id) }}">{{ csrf() }}<button class="btn secondary" type="submit">Withdraw application</button></form>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<section class="narrow"><h1>Messages</h1>
+{% if threads %}<ul class="feed">{% for a in threads %}
+<li><a href="{{ url_for('main.thread', app_id=a.id) }}">
+{% if current_user.role == 'student' %}{{ a.internship.company.company_name }}: {{ a.internship.title }}{% else %}{{ a.student.full_name }}: {{ a.internship.title }}{% endif %}</a>
+<time>{% if a.messages %}{{ a.messages[-1].created_at|dt }}{% else %}No messages yet{% endif %}</time></li>{% endfor %}</ul>
+{% else %}<p class="empty">Conversations appear here once a student applies to an internship.</p>{% endif %}</section>
+{% endblock %}
