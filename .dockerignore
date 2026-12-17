@@ -1,0 +1,8 @@
+.git
+.venv
+venv
+instance
+.env
+.pytest_cache
+__pycache__
+*.py[cod]

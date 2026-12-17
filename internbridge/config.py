@@ -20,11 +20,21 @@ def _secret_key() -> str:
     return key_file.read_text().strip()
 
 
+def _database_uri() -> str:
+    """Use SQLite by default and the psycopg 3 driver for PostgreSQL URLs."""
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return "sqlite:///" + (INSTANCE_DIR / "internbridge.db").as_posix()
+    if url.startswith(("postgres://", "postgresql://")):
+        return url.replace("postgres://", "postgresql+psycopg://", 1).replace(
+            "postgresql://", "postgresql+psycopg://", 1
+        )
+    return url
+
+
 class Config:
     SECRET_KEY = _secret_key()
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "sqlite:///" + (INSTANCE_DIR / "internbridge.db").as_posix()
-    )
+    SQLALCHEMY_DATABASE_URI = _database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", str(INSTANCE_DIR / "uploads"))

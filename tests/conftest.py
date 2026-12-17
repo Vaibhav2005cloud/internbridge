@@ -17,6 +17,8 @@ def app(tmp_path):
         UPLOAD_FOLDER = str(tmp_path / "uploads")
         OUTBOX_FILE = str(tmp_path / "outbox.log")
     app = create_app(Cfg)
+    with app.app_context():
+        db.create_all()
     yield app
     with app.app_context():
         db.session.remove()

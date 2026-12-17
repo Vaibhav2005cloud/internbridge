@@ -5,7 +5,7 @@ import click
 from flask import Flask, render_template
 
 from .config import Config
-from .extensions import csrf, db, login_manager
+from .extensions import csrf, db, login_manager, migrate
 
 
 def create_app(config_object=Config) -> Flask:
@@ -14,6 +14,7 @@ def create_app(config_object=Config) -> Flask:
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
 
     db.init_app(app)
+    migrate.init_app(app, db)
     csrf.init_app(app)
     login_manager.init_app(app)
 
@@ -61,17 +62,16 @@ def create_app(config_object=Config) -> Flask:
             code, lambda e, c=code, t=title, x=text: (render_template("error.html", code=c, title=t, text=x), c))
 
     register_cli(app)
-    with app.app_context():
-        db.create_all()
     return app
 
 
 def register_cli(app: Flask):
     @app.cli.command("init-db")
     def init_db():
-        """Create all database tables."""
-        db.create_all()
-        click.echo("Database ready.")
+        """Apply database migrations."""
+        from flask_migrate import upgrade
+        upgrade()
+        click.echo("Database migrations applied.")
 
     @app.cli.command("create-admin")
     @click.option("--email", prompt=True)

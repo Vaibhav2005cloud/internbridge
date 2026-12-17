@@ -32,6 +32,9 @@ A Flask application factory registers five blueprints (main, auth, student, indu
 sit behind a thin service layer for notifications, e-mail and audit logging. Templates are server-rendered
 Jinja2 pages; there is no client-side JavaScript, which keeps the content-security policy strict
 (`script-src 'self'`, no inline code).
+Flask-Migrate manages schema changes through Alembic revisions. SQLite is the local default, and
+PostgreSQL can be selected with `DATABASE_URL`; Docker Compose starts the app with PostgreSQL and applies
+pending migrations before serving requests.
 
 ### Data model
 - `User` (role: student, industry, admin) has one `StudentProfile` or one `IndustryProfile`.
@@ -54,13 +57,15 @@ A student may withdraw at any time before a final decision and may re-apply whil
 - Open-redirect protection on the `next` parameter.
 
 ## 5. Testing
-29 automated tests (`python -m pytest`) cover the registration and login flows, lockout, role boundaries, cross-company access
-attempts, search filters, deadline enforcement, the apply, review, interview and notify lifecycle, messaging,
-report moderation, user deactivation, data export, account deletion (including file removal), XSS escaping and CSRF.
+Automated tests (`python -m pytest`) cover the registration and login flows, lockout, role boundaries,
+cross-company access attempts, search filters, schema migrations, deadline enforcement, the apply, review,
+interview and notify lifecycle, messaging, report moderation, user deactivation, data export, account deletion
+(including file removal), XSS escaping and CSRF.
 
 ## 6. Known limitations and future work
 - E-mail is sent synchronously; a job queue (Celery or RQ) would suit high volume.
 - Login throttling is per account; per-IP rate limiting (for example Flask-Limiter with Redis) should be added at scale.
 - Password reset by e-mail and e-mail address verification are not included yet.
-- SQLite is the default; use PostgreSQL for concurrent production load. Schema migrations (Alembic) would be the next step once the schema changes in production.
+- SQLite is the default; PostgreSQL is available for concurrent production load. Run `flask --app wsgi db upgrade`
+  after deployment and whenever a migration is added.
 - Resume files are stored on local disk; object storage with virus scanning is recommended for production.

@@ -22,8 +22,8 @@ review applicants, schedule interviews and message candidates. Administrators mo
 
 ## Tech stack
 
-Python 3.10+, Flask 3, Flask-SQLAlchemy, Flask-Login, Flask-WTF (CSRF), SQLite by default (any SQLAlchemy
-database via `DATABASE_URL`), Jinja2 templates, hand-written CSS, pytest, Gunicorn, Docker.
+Python 3.10+, Flask 3, Flask-SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF (CSRF), SQLite by default,
+PostgreSQL via `DATABASE_URL`, Jinja2 templates, hand-written CSS, pytest, Gunicorn, Docker Compose.
 
 ## Quick start
 
@@ -32,6 +32,7 @@ git clone https://github.com/<your-username>/internbridge.git
 cd internbridge
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+flask --app wsgi db upgrade
 flask --app wsgi seed-demo        # optional demo data
 python run.py                     # http://127.0.0.1:5000
 ```
@@ -52,6 +53,12 @@ Environment variables (see `.env.example`): `SECRET_KEY`, `DATABASE_URL`, `SESSI
 `INSTANCE_DIR`, `UPLOAD_FOLDER`. If `SECRET_KEY` is not set, a random key is generated once and stored in
 `instance/secret_key`, so sessions survive restarts.
 
+SQLite is the default. PostgreSQL URLs using `postgres://`, `postgresql://` or
+`postgresql+psycopg://` are supported through `DATABASE_URL`. Apply schema changes with
+`flask --app wsgi db upgrade`; create new revisions with `flask --app wsgi db migrate`.
+For an existing database created before migrations were introduced, run
+`flask --app wsgi db stamp head` once only if its schema matches the initial revision; do not stamp an empty database.
+
 ## Running tests
 
 ```bash
@@ -59,17 +66,19 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite (29 tests) covers authentication, authorisation boundaries, search filters, the full application
-lifecycle, messaging, moderation, validation, XSS escaping, CSRF, data export and account deletion.
+The suite covers authentication, authorisation boundaries, search filters, database migrations, the full
+application lifecycle, messaging, moderation, validation, XSS escaping, CSRF, data export and account deletion.
 
 ## Deployment
 
 ```bash
-docker build -t internbridge .
-docker run -p 8000:8000 -e SECRET_KEY=... -e SESSION_COOKIE_SECURE=1 -v internbridge-data:/data internbridge
+copy .env.example .env       # Windows PowerShell: Copy-Item .env.example .env
+# Set SECRET_KEY and matching URL-safe PostgreSQL credentials in .env.
+docker compose up --build
 ```
 
-Serve behind an HTTPS reverse proxy. For production traffic use PostgreSQL via `DATABASE_URL`.
+The Compose app applies migrations before starting. Serve behind an HTTPS reverse proxy and set
+`SESSION_COOKIE_SECURE=1` when TLS is enabled.
 
 ## Project layout
 

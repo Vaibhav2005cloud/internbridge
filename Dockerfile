@@ -8,4 +8,4 @@ RUN useradd --create-home appuser && mkdir /data && chown appuser /data
 USER appuser
 VOLUME /data
 EXPOSE 8000
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "wsgi:app"]
+CMD ["sh", "-c", "flask --app wsgi db upgrade && exec gunicorn --bind 0.0.0.0:8000 --workers 3 wsgi:app"]
