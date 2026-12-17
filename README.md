@@ -4,7 +4,7 @@ A web application that connects students looking for internships with industries
 Students build a profile, search and filter openings, and apply with a resume. Employers post internships,
 review applicants, schedule interviews and message candidates. Administrators moderate the platform.
 
-[![CI](https://github.com/<your-username>/internbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/<your-username>/internbridge/actions)
+[![CI](https://github.com/Vaibhav2005cloud/internbridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Vaibhav2005cloud/internbridge/actions)
 
 ## Features
 
@@ -29,7 +29,7 @@ PostgreSQL via `DATABASE_URL`, Jinja2 templates, hand-written CSS, pytest, Gunic
 ## Quick start
 
 ```bash
-git clone https://github.com/<your-username>/internbridge.git
+git clone https://github.com/Vaibhav2005cloud/internbridge.git
 cd internbridge
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
