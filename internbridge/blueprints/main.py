@@ -1,7 +1,8 @@
 import json
-from datetime import date
+from datetime import date, timezone
 
-from flask import (Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for, Response)
+from flask import (Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template,
+                   request, url_for)
 from flask_login import current_user, login_required, logout_user
 from sqlalchemy import or_
 
@@ -12,6 +13,7 @@ from ..services import audit, notify
 from ..utils import MODES, REPORT_REASONS, SECTORS, clean, delete_resume, skill_match_percentage, to_int
 
 bp = Blueprint("main", __name__)
+api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
 
 
 def _visible_listings():
@@ -34,20 +36,7 @@ def _student_listing_context(listings):
     return bookmarked, matches
 
 
-@bp.route("/")
-def index():
-    latest = _visible_listings().order_by(Internship.created_at.desc()).limit(6).all()
-    bookmark_ids, skill_matches = _student_listing_context(latest)
-    stats = {"internships": _visible_listings().count(),
-             "companies": IndustryProfile.query.count(),
-             "students": User.query.filter_by(role=Role.STUDENT).count()}
-    return render_template("index.html", latest=latest, stats=stats, sectors=SECTORS,
-                           bookmark_ids=bookmark_ids, skill_matches=skill_matches)
-
-
-@bp.route("/internships")
-def internships():
-    args = request.args
+def _filtered_listings(args):
     query = _visible_listings()
     keyword = clean(args.get("q"), 80)
     if keyword:
@@ -63,7 +52,8 @@ def internships():
         query = query.filter(IndustryProfile.sector == sector)
     if args.get("mode") in dict(MODES):
         query = query.filter(Internship.mode == args["mode"])
-    min_weeks, max_weeks = to_int(args.get("min_weeks"), 1, 52), to_int(args.get("max_weeks"), 1, 52)
+    min_weeks = to_int(args.get("min_weeks"), 1, 52)
+    max_weeks = to_int(args.get("max_weeks"), 1, 52)
     if min_weeks:
         query = query.filter(Internship.duration_weeks >= min_weeks)
     if max_weeks:
@@ -74,12 +64,91 @@ def internships():
         query = query.filter(Internship.stipend == 0)
     order = {"deadline": Internship.deadline.asc(), "stipend": Internship.stipend.desc()}.get(
         args.get("sort"), Internship.created_at.desc())
+    return query, order
+
+
+def _serialize_internship(item):
+    created_at = item.created_at.replace(tzinfo=timezone.utc)
+    return {
+        "id": item.id,
+        "title": item.title,
+        "company": {"name": item.company.company_name, "sector": item.company.sector},
+        "description": item.description,
+        "requirements": item.requirements,
+        "location": item.location,
+        "mode": item.mode,
+        "duration_weeks": item.duration_weeks,
+        "stipend": item.stipend,
+        "openings": item.openings,
+        "deadline": item.deadline.isoformat(),
+        "created_at": created_at.isoformat().replace("+00:00", "Z"),
+    }
+
+
+@bp.route("/")
+def index():
+    latest = _visible_listings().order_by(Internship.created_at.desc()).limit(6).all()
+    bookmark_ids, skill_matches = _student_listing_context(latest)
+    stats = {"internships": _visible_listings().count(),
+             "companies": IndustryProfile.query.count(),
+             "students": User.query.filter_by(role=Role.STUDENT).count()}
+    return render_template("index.html", latest=latest, stats=stats, sectors=SECTORS,
+                           bookmark_ids=bookmark_ids, skill_matches=skill_matches)
+
+
+@bp.route("/internships")
+def internships():
+    args = request.args
+    query, order = _filtered_listings(args)
     page = to_int(args.get("page"), 1) or 1
     pagination = query.order_by(order).paginate(page=page, per_page=9, error_out=False)
     keep = {k: v for k, v in args.items() if k != "page" and v}
     bookmark_ids, skill_matches = _student_listing_context(pagination.items)
     return render_template("internships.html", pagination=pagination, sectors=SECTORS, modes=MODES,
                            keep=keep, args=args, bookmark_ids=bookmark_ids, skill_matches=skill_matches)
+
+
+@bp.route("/health")
+def health():
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
+
+    try:
+        db.session.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.error("database health check failed")
+        return jsonify({"status": "unhealthy", "dependency": "database"}), 503
+    return jsonify({"status": "ok"}), 200
+
+
+@api.route("/internships")
+def api_internships():
+    page = to_int(request.args.get("page", "1"), 1)
+    per_page = to_int(request.args.get("per_page", "9"), 1, 50)
+    if page is None or per_page is None:
+        return jsonify({"error": "page must be positive and per_page must be between 1 and 50"}), 400
+    query, order = _filtered_listings(request.args)
+    pagination = query.order_by(order).paginate(page=page, per_page=per_page, error_out=False)
+    return jsonify({
+        "data": [_serialize_internship(item) for item in pagination.items],
+        "pagination": {
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total": pagination.total,
+            "pages": pagination.pages,
+            "has_next": pagination.has_next,
+            "has_prev": pagination.has_prev,
+        },
+    })
+
+
+@api.route("/internships/<int:internship_id>")
+def api_internship_detail(internship_id):
+    item = _visible_listings().filter(Internship.id == internship_id).first()
+    if not item:
+        return jsonify({"error": "Internship not found"}), 404
+    return jsonify({"data": _serialize_internship(item)})
 
 
 @bp.route("/internships/<int:internship_id>")

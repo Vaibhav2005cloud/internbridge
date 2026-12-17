@@ -18,6 +18,7 @@ review applicants, schedule interviews and message candidates. Administrators mo
 | Admin panel | Platform statistics, weekly application and top-industry analytics, user search and (de)activation, listing moderation, report queue with resolution notes, searchable activity log |
 | Privacy | Privacy notice, explicit consent at registration, JSON data export, permanent account deletion that also removes the stored resume |
 | Security | CSRF protection on every form, per-IP rate limits on authentication and messaging, CSP and other security headers, output escaping, role and ownership checks on every route, upload validation, safe redirects |
+| API and operations | Database health check, JSON request-ID logging, read-only paginated JSON API at `/api/v1` |
 | UX | Responsive layout, keyboard focus styles, skip link, reduced-motion support, no external fonts or CDNs |
 
 ## Tech stack
@@ -74,10 +75,11 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The suite covers authentication, e-mail verification and password reset, rate limits, student bookmarks and
+The suite has 67 automated tests covering authentication, e-mail verification and password reset, rate limits, student bookmarks and
 skill matching, applicant CSV export and pagination, company logo validation, authorisation boundaries, search
 filters, database migrations, the full application lifecycle, messaging, moderation, validation, XSS escaping,
-admin analytics, CSRF, data export and account deletion.
+admin analytics, health checks, API privacy and filtering, request-ID logging, CSRF, data export and account
+deletion.
 
 ## Deployment
 
@@ -108,6 +110,7 @@ docs/                architecture and project report
 ```
 
 More detail: [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md).
+API reference: [docs/API.md](docs/API.md).
 
 ## License
 

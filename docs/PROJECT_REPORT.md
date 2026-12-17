@@ -24,6 +24,8 @@ interview and communicate.
 | Contact candidates and schedule interviews | `application_detail` interview form notifies the candidate; per-application message thread |
 | Admin panel with secure access | `blueprints/admin.py`, restricted by `role_required("admin")`; admin accounts are created only from the CLI |
 | Admin analytics | `admin.analytics` shows weekly application counts and the highest-application industry sectors as accessible HTML progress bars |
+| Health and JSON API | `/health` checks database connectivity; `/api/v1/internships` provides filtered, paginated list and detail JSON endpoints |
+| Request tracing | Request IDs are returned in `X-Request-ID` and included in structured JSON request logs |
 | Monitor activity, review reports, handle disputes | audit log (`/admin/activity`), report queue with resolution notes (`/admin/reports`), user deactivation, listing removal |
 | E-mail notifications | `services.send_email` (SMTP, or `instance/outbox.log` when SMTP is not configured) |
 | In-app messaging | `main.thread`, `main.inbox`; visible only to the two parties |
@@ -63,12 +65,11 @@ A student may withdraw at any time before a final decision and may re-apply whil
 - Open-redirect protection on the `next` parameter.
 
 ## 5. Testing
-Automated tests (`python -m pytest`) cover the registration and login flows, e-mail verification and password
-reset, lockout, role boundaries,
-cross-company access attempts, search filters, schema migrations, deadline enforcement, the apply, review,
-interview and notify lifecycle, messaging rate limits, bookmarks, skill matching, applicant export and pagination,
-company logo validation, weekly admin analytics, report moderation, user deactivation, data export, account deletion
-(including file removal), XSS escaping and CSRF.
+The 67 automated tests (`python -m pytest`) cover registration, e-mail verification and password reset, rate limits,
+role and ownership boundaries, search filters, database migrations, application workflows, messaging,
+bookmarks, skill matching, CSV export and pagination, signature-checked logo uploads, weekly analytics,
+health checks, API privacy and filtering, request-ID logging, report moderation, account deletion, XSS escaping,
+and CSRF.
 
 ## 6. Known limitations and future work
 - E-mail is sent synchronously; a job queue (Celery or RQ) would suit high volume.
